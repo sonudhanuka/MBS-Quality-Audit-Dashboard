@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MBS Quality Audit Dashboard — April 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#06090f; --surface:#0d1420; --surface2:#131d2e; --surface3:#0e1520;
+  --border:rgba(80,110,180,0.15); --border2:rgba(80,110,180,0.28); --border3:rgba(80,110,180,0.5);
+  --blue:#4a96ff; --teal:#00d4a8; --orange:#ff8c42; --red:#f04060; --gold:#f0c040;
+  --purple:#a678ff; --green:#28e088;
+  --text:#e8f0ff; --text2:#b0c8f0; --muted:#6880a8; --muted2:#8aa0c8;
+  --fs-xs:12px; --fs-sm:14px; --fs-base:15px; --fs-md:16px; --fs-lg:18px;
+  --fs-xl:23px; --fs-2xl:34px; --fs-3xl:44px;
+  --r:8px; --r2:12px; --r3:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:var(--fs-base);line-height:1.6;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 40% at 10% -5%,rgba(74,150,255,0.08) 0%,transparent 55%),
+             radial-gradient(ellipse 55% 35% at 90% 105%,rgba(166,120,255,0.07) 0%,transparent 55%),
+             repeating-linear-gradient(0deg,transparent,transparent 47px,rgba(80,110,180,0.03) 48px),
+             repeating-linear-gradient(90deg,transparent,transparent 47px,rgba(80,110,180,0.03) 48px)}
+.wrap{max-width:1520px;margin:0 auto;padding:20px 24px;position:relative;z-index:1}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:14px}
+.hdr-brand{display:flex;align-items:center;gap:14px}
+.logo-tile{width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#2456c8,#00d4a8);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#fff;letter-spacing:-.5px;box-shadow:0 0 28px rgba(74,150,255,0.35);flex-shrink:0}
+.hdr-title h1{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.3px;color:#f0f6ff}
+.hdr-title p{font-size:var(--fs-sm);color:var(--muted2);margin-top:2px}
+.hdr-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:20px;font-size:var(--fs-xs);font-family:'JetBrains Mono',monospace;font-weight:600;border:1px solid;white-space:nowrap}
+.chip-teal{color:#5aecd8;border-color:rgba(0,212,168,0.35);background:rgba(0,212,168,0.09)}
+.chip-blue{color:#8cc4ff;border-color:rgba(74,150,255,0.35);background:rgba(74,150,255,0.09)}
+.chip-purple{color:#caaeff;border-color:rgba(166,120,255,0.35);background:rgba(166,120,255,0.09)}
+.chip-teal2{color:#5aecd8;border-color:rgba(0,212,168,0.35);background:rgba(0,212,168,0.09)}
+.chip-gold{color:#ffe080;border-color:rgba(240,192,64,0.35);background:rgba(240,192,64,0.09)}
+.dot-pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 7px var(--teal);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── NAVIGATION TABS ── */
+.nav-panel{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);padding:10px 14px;margin-bottom:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.nav-section-lbl{font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.9px;padding:4px 8px;border-radius:5px;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.lbl-ims{color:#7eb5ff;background:rgba(74,150,255,0.1);border:1px solid rgba(74,150,255,0.2)}
+.lbl-ams{color:#caaeff;background:rgba(166,120,255,0.1);border:1px solid rgba(166,120,255,0.2)}
+.lbl-chg{color:#5aecd8;background:rgba(0,212,168,0.1);border:1px solid rgba(0,212,168,0.2)}
+.nav-sep{width:1px;height:30px;background:var(--border2);flex-shrink:0;margin:0 4px}
+.ntab{background:none;border:1px solid transparent;color:var(--muted2);font-family:'Inter',sans-serif;font-size:var(--fs-sm);font-weight:500;padding:8px 18px;cursor:pointer;border-radius:var(--r);transition:all .2s;white-space:nowrap}
+.ntab:hover{color:var(--text);border-color:var(--border2)}
+.ntab.act-ims{background:rgba(74,150,255,0.15);color:#8cc4ff;border-color:rgba(74,150,255,0.4);font-weight:600}
+.ntab.act-ams{background:rgba(166,120,255,0.15);color:#caaeff;border-color:rgba(166,120,255,0.4);font-weight:600}
+.ntab.act-chg{background:rgba(0,212,168,0.13);color:#5aecd8;border-color:rgba(0,212,168,0.35);font-weight:600}
+
+/* ── FILTER BAR ── */
+.fbar{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);padding:14px 20px;margin-bottom:22px;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.fbar label{font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted2);white-space:nowrap}
+.fbar select,.fbar input{background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:var(--r);padding:8px 13px;font-size:var(--fs-sm);font-family:'Inter',sans-serif;outline:none;min-width:130px;transition:border-color .2s}
+.fbar select:focus,.fbar input:focus{border-color:var(--blue)}
+.fbar input::placeholder{color:var(--muted)}
+.fsep{width:1px;height:26px;background:var(--border2);flex-shrink:0}
+.btn-reset{background:transparent;border:1px solid rgba(240,64,96,0.5);color:#f06080;border-radius:var(--r);padding:8px 18px;font-size:var(--fs-sm);cursor:pointer;font-weight:600;transition:all .2s}
+.btn-reset:hover{background:rgba(240,64,96,0.12)}
+.fcount{margin-left:auto;font-size:var(--fs-xs);font-family:'JetBrains Mono',monospace;color:var(--muted2)}
+.fcount span{color:var(--text2);font-weight:600}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi:hover{border-color:var(--border3)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--r2) var(--r2) 0 0}
+.k-b::after{background:linear-gradient(90deg,var(--blue),transparent)}
+.k-t::after{background:linear-gradient(90deg,var(--teal),transparent)}
+.k-g::after{background:linear-gradient(90deg,var(--green),transparent)}
+.k-r::after{background:linear-gradient(90deg,var(--red),transparent)}
+.k-a::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.k-p::after{background:linear-gradient(90deg,var(--purple),transparent)}
+.kpi-lbl{font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted2);margin-bottom:9px}
+.kpi-val{font-size:var(--fs-3xl);font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1;letter-spacing:-1.5px}
+.kpi-sub{font-size:var(--fs-xs);color:var(--muted2);margin-top:6px}
+.kpi-bar{height:3px;background:var(--surface2);border-radius:2px;margin-top:11px;overflow:hidden}
+.kpi-bar-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.k-b .kpi-val{color:var(--blue)} .k-t .kpi-val{color:var(--teal)}
+.k-g .kpi-val{color:var(--green)} .k-r .kpi-val{color:var(--red)}
+.k-a .kpi-val{color:var(--gold)} .k-p .kpi-val{color:var(--purple)}
+
+/* ── SCORE PANEL ── */
+.score-panel{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);padding:22px 26px;margin-bottom:22px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.score-ring{width:80px;height:80px;flex-shrink:0;position:relative}
+.score-ring svg{transform:rotate(-90deg)}
+.srval{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.score-info h3{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.3px;margin-bottom:4px}
+.score-info p{font-size:var(--fs-sm);color:var(--muted2)}
+.score-meta{display:flex;gap:20px;margin-top:11px;flex-wrap:wrap}
+.smeta{font-size:var(--fs-sm);font-family:'JetBrains Mono',monospace;font-weight:500}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}
+@media(max-width:780px){.g2{grid-template-columns:1fr}}
+
+/* ── CARD ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.card-title{font-size:var(--fs-md);font-weight:700;color:var(--text);letter-spacing:-.2px}
+.card-sub{font-size:var(--fs-sm);color:var(--muted2);margin-top:3px}
+
+/* ── WEEK STRIP ── */
+.wk-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.wk-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px}
+.wk-lbl{font-size:var(--fs-xs);font-family:'JetBrains Mono',monospace;color:var(--muted2);margin-bottom:4px;font-weight:600}
+.wk-score{font-size:var(--fs-2xl);font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1}
+.wk-detail{font-size:11px;color:var(--muted2);margin-top:4px}
+
+/* ── TABLES ── */
+.tbl-wrap{overflow-x:auto;max-height:400px;overflow-y:auto}
+.tbl-wrap::-webkit-scrollbar{width:4px;height:4px}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+th{font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text2);padding:10px 13px;text-align:left;border-bottom:1px solid var(--border2);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--surface);z-index:1;transition:color .15s}
+th:hover,th.sort-on{color:var(--blue)}
+td{padding:10px 13px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text)}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(74,150,255,0.05)}
+.td-mono{font-family:'JetBrains Mono',monospace;font-size:var(--fs-xs);font-weight:500}
+.nm-row{cursor:pointer}
+.nm-row:hover td{background:rgba(240,64,96,0.06)!important}
+.cmt-row{display:none}
+.cmt-row.open{display:table-row}
+.cmt-row td{background:rgba(0,0,0,0.35)!important;padding:11px 17px;font-size:var(--fs-sm);color:var(--text2);font-style:italic;line-height:1.6;border-left:2px solid var(--red)}
+
+/* ── PILLS ── */
+.pill{display:inline-block;padding:3px 9px;border-radius:6px;font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:700;white-space:nowrap}
+.p100{background:rgba(40,224,136,0.15);color:#28e088;border:1px solid rgba(40,224,136,0.32)}
+.phigh{background:rgba(74,150,255,0.15);color:#8cc4ff;border:1px solid rgba(74,150,255,0.32)}
+.pmid{background:rgba(255,140,66,0.15);color:#ff8c42;border:1px solid rgba(255,140,66,0.32)}
+.plow{background:rgba(240,64,96,0.15);color:#f06080;border:1px solid rgba(240,64,96,0.32)}
+.pvlow{background:rgba(240,64,96,0.25);color:#f04060;border:1px solid rgba(240,64,96,0.45)}
+
+/* ── INNER TABS ── */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border2);margin-bottom:16px}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted2);font-family:'Inter',sans-serif;font-size:var(--fs-sm);font-weight:600;padding:9px 18px;cursor:pointer;margin-bottom:-1px;transition:all .2s}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── TOP 5 ── */
+.perf-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
+@media(max-width:1100px){.perf-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.perf-grid{grid-template-columns:1fr 1fr}}
+.perf-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:17px;text-align:center;position:relative;transition:all .2s}
+.perf-card:hover{border-color:var(--border3);transform:translateY(-2px)}
+.perf-rank{position:absolute;top:9px;left:11px;font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--muted2)}
+.r1{color:#ffd27a!important} .r2{color:#c8d8e8!important} .r3{color:#cd7f32!important}
+.perf-av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;margin:0 auto 11px}
+.perf-name{font-size:var(--fs-sm);font-weight:700;color:var(--text);margin-bottom:3px;line-height:1.3}
+.perf-team{font-size:11px;color:var(--muted2);margin-bottom:9px;line-height:1.3}
+.perf-score{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.perf-meta{font-size:11px;color:var(--muted2);margin-top:5px}
+.pg1{background:linear-gradient(135deg,rgba(245,166,35,0.14),rgba(245,166,35,0.04));border-color:rgba(245,166,35,0.32)!important}
+.pg2{background:linear-gradient(135deg,rgba(192,200,216,0.11),transparent);border-color:rgba(192,200,216,0.2)!important}
+.pg3{background:linear-gradient(135deg,rgba(205,127,50,0.11),transparent);border-color:rgba(205,127,50,0.22)!important}
+
+/* ── PERFECT GRID ── */
+.perfect-wrap{display:flex;flex-wrap:wrap;gap:10px}
+.pfc{background:var(--surface2);border:1px solid rgba(40,224,136,0.22);border-radius:var(--r);padding:13px 15px;min-width:145px}
+.pfc-name{font-size:var(--fs-sm);font-weight:700;color:var(--text)}
+.pfc-team{font-size:11px;color:var(--muted2);margin-top:3px}
+.pfc-score{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--green);margin-top:7px;font-weight:600}
+
+/* ── HIGHLIGHT ── */
+.hl{background:rgba(240,192,64,0.25);border-radius:2px;padding:0 1px}
+
+/* ── EXEC SUMMARY ── */
+.exec-wrap{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r3);overflow:hidden;margin-bottom:24px}
+.exec-top{background:linear-gradient(135deg,rgba(74,150,255,0.18),rgba(0,212,168,0.12));border-bottom:1px solid var(--border2);padding:26px}
+.exec-top h2{font-size:var(--fs-xl);font-weight:700;margin-bottom:5px;letter-spacing:-.3px;color:var(--text)}
+.exec-top p{font-size:var(--fs-sm);color:var(--text2);margin-bottom:20px}
+.exec-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:700px){.exec-kpis{grid-template-columns:1fr 1fr}}
+.ekpi{background:rgba(0,0,0,0.28);border-radius:var(--r);padding:16px;text-align:center}
+.ekpi-val{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.ekpi-lbl{font-size:var(--fs-xs);color:var(--text2);margin-top:5px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.exec-body{padding:26px}
+.exec-cols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-bottom:26px}
+@media(max-width:800px){.exec-cols{grid-template-columns:1fr}}
+.exec-section-head{font-size:var(--fs-md);font-weight:700;margin-bottom:15px;display:flex;align-items:center;gap:9px}
+.edot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.exec-item{display:flex;gap:13px;margin-bottom:15px}
+.eicon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.etext strong{font-size:var(--fs-sm);font-weight:700;display:block;margin-bottom:3px;color:var(--text)}
+.etext span{font-size:var(--fs-sm);color:var(--text2);line-height:1.55}
+.reco-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.reco-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:15px}
+.reco-num{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);font-weight:700;margin-bottom:9px}
+.reco-title{font-size:var(--fs-sm);font-weight:700;margin-bottom:7px;color:var(--text)}
+.reco-body{font-size:var(--fs-sm);color:var(--text2);line-height:1.6}
+.exec-foot{background:rgba(0,0,0,0.22);border-top:1px solid var(--border);padding:13px 26px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.trend-chips{display:flex;gap:9px;flex-wrap:wrap}
+.tc{font-size:var(--fs-xs);font-family:'JetBrains Mono',monospace;padding:4px 9px;border-radius:4px;border:1px solid var(--border2);color:var(--muted2);font-weight:600}
+.tc.up{color:var(--teal);border-color:rgba(0,212,168,0.35)}
+.tc.down{color:var(--red);border-color:rgba(240,64,96,0.35)}
+.tc.flat{color:var(--gold);border-color:rgba(240,192,64,0.35)}
+.exec-ts{font-size:var(--fs-xs);font-family:'JetBrains Mono',monospace;color:var(--muted2)}
+
+/* ── FOOTER ── */
+.footer{text-align:center;padding:15px 0 9px;font-size:var(--fs-xs);font-family:'JetBrains Mono',monospace;color:var(--muted2);border-top:1px solid var(--border);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-brand">
+    <div class="logo-tile">MB</div>
+    <div class="hdr-title">
+      <h1>MBS Quality Audit Dashboard</h1>
+      <p>IMS — Infra Managed Service &nbsp;·&nbsp; AMS — Application Managed Service &nbsp;·&nbsp; April 2026 &nbsp;·&nbsp; Week 1 – Week 4</p>
+    </div>
+  </div>
+  <div class="hdr-chips">
+    <span class="chip chip-teal"><span class="dot-pulse"></span>Live Filters</span>
+    <span class="chip chip-blue">IMS Tower</span>
+    <span class="chip chip-purple">AMS Tower</span>
+    <span class="chip chip-teal2">IMS &amp; AMS Change</span>
+    <span class="chip chip-gold" id="active-chip">IMS &amp; AMS · Change Audit</span>
+  </div>
+</div>
+
+<!-- NAVIGATION TABS -->
+<div class="nav-panel">
+  <span class="nav-section-lbl lbl-ims">IMS</span>
+  <button class="ntab" id="tab-IMS_INC" onclick="switchView('IMS_INC')">INC Audit</button>
+  <button class="ntab" id="tab-IMS_SR"  onclick="switchView('IMS_SR')">SR Audit</button>
+  <div class="nav-sep"></div>
+  <span class="nav-section-lbl lbl-ams">AMS</span>
+  <button class="ntab" id="tab-AMS_INC" onclick="switchView('AMS_INC')">INC Audit</button>
+  <button class="ntab" id="tab-AMS_SR"  onclick="switchView('AMS_SR')">SR Audit</button>
+  <div class="nav-sep"></div>
+  <span class="nav-section-lbl lbl-chg">IMS &amp; AMS</span>
+  <button class="ntab act-chg" id="tab-CHG_ALL" onclick="switchView('CHG_ALL')">Change — Combined</button>
+  <button class="ntab" id="tab-CHG_IMS" onclick="switchView('CHG_IMS')">Change — IMS Only</button>
+  <button class="ntab" id="tab-CHG_AMS" onclick="switchView('CHG_AMS')">Change — AMS Only</button>
+</div>
+
+<!-- FILTER BAR -->
+<div class="fbar">
+  <label>Week</label>
+  <select id="f-week"><option value="">All Weeks</option><option>Week 1</option><option>Week 2</option><option>Week 3</option><option>Week 4</option></select>
+  <div class="fsep"></div>
+  <label>Team</label>
+  <select id="f-team"><option value="">All Teams</option></select>
+  <div class="fsep"></div>
+  <label>Evaluation</label>
+  <select id="f-eval"><option value="">All</option><option value="Met">Met</option><option value="Not Met">Not Met</option></select>
+  <div class="fsep"></div>
+  <input type="text" id="f-agent" placeholder="🔍 Search agent…" style="min-width:185px">
+  <button class="btn-reset" onclick="resetFilters()">✕ Reset</button>
+  <div class="fcount" id="fcount">—</div>
+</div>
+
+<!-- SCORE PANEL -->
+<div class="score-panel" id="score-panel"></div>
+
+<!-- KPI ROW -->
+<div class="kpi-row" id="kpi-row"></div>
+
+<!-- WEEKLY TREND -->
+<div class="g2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title" id="chart-line-title">Weekly Quality Score</div><div class="card-sub">Score % per week — all 4 weeks</div></div></div>
+    <div class="wk-strip" id="wk-strip"></div>
+    <div style="position:relative;height:190px"><canvas id="chart-line"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Met vs Not Met Distribution</div></div></div>
+    <div style="position:relative;height:260px"><canvas id="chart-donut"></canvas></div>
+    <div id="donut-legend" style="display:flex;gap:20px;justify-content:center;font-size:12px;font-family:'JetBrains Mono',monospace;margin-top:11px;font-weight:600"></div>
+  </div>
+</div>
+
+<!-- TEAM PERFORMANCE -->
+<div class="g2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Team-wise Performance</div><div class="card-sub">Sorted by compliance score</div></div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Team</th><th>Tickets</th><th>Met/Total</th><th>Score</th></tr></thead>
+        <tbody id="team-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Team Quality Scores</div></div></div>
+    <div style="position:relative;height:300px"><canvas id="chart-team"></canvas></div>
+  </div>
+</div>
+
+<!-- NON-COMPLIANCE -->
+<div class="g2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Top Non-Compliance Parameters</div><div class="card-sub">Most frequent audit failures</div></div></div>
+    <div style="position:relative;height:280px"><canvas id="chart-param"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Not-Met Records</div><div class="card-sub">Click any row to expand remark</div></div><span class="pill pvlow" id="nm-count-badge">—</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Ticket</th><th>Week</th><th>Tower</th><th>Parameter</th><th>Agent</th></tr></thead>
+        <tbody id="nm-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ENGINEER PERFORMANCE -->
+<div class="card" style="margin-bottom:22px">
+  <div class="card-head"><div><div class="card-title">Engineer Performance</div></div></div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(0)">All Engineers</button>
+    <button class="tab-btn" onclick="switchTab(1)">Perfect Score (100%)</button>
+    <button class="tab-btn" onclick="switchTab(2)">Needs Attention</button>
+  </div>
+  <div class="tab-panel active" id="tp0">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th>
+          <th onclick="sortEng('name')">Engineer <span id="sh-name"></span></th>
+          <th onclick="sortEng('team')">Team <span id="sh-team"></span></th>
+          <th onclick="sortEng('met')">Met <span id="sh-met"></span></th>
+          <th onclick="sortEng('notMet')">NM <span id="sh-notMet"></span></th>
+          <th onclick="sortEng('total')">Total <span id="sh-total"></span></th>
+          <th onclick="sortEng('tickets')">Tickets <span id="sh-tickets"></span></th>
+          <th onclick="sortEng('score')">Score <span id="sh-score"></span></th>
+        </tr></thead>
+        <tbody id="eng-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tab-panel" id="tp1"><div class="perfect-wrap" id="perfect-wrap"></div></div>
+  <div class="tab-panel" id="tp2">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Engineer</th><th>Team</th><th>Met</th><th>NM</th><th>Score</th><th>Recommended Action</th></tr></thead>
+        <tbody id="attn-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TOP 5 PERFORMERS -->
+<div class="card" style="margin-bottom:22px">
+  <div class="card-head"><div><div class="card-title" id="top5-title">🏆 Top 5 Performers</div><div class="card-sub">Ranked by compliance score (min 3 parameters)</div></div></div>
+  <div class="perf-grid" id="top5-grid"></div>
+</div>
+
+<!-- SCORE VISUALISATION -->
+<div class="card" style="margin-bottom:22px">
+  <div class="card-head"><div><div class="card-title">Engineer Score Visualisation</div><div class="card-sub">Sub-100% engineers sorted ascending by score</div></div></div>
+  <div style="position:relative;height:320px"><canvas id="chart-eng"></canvas></div>
+</div>
+
+<!-- EXECUTIVE SUMMARY -->
+<div class="exec-wrap">
+  <div class="exec-top">
+    <h2 id="exec-h2">Executive Summary</h2>
+    <p id="exec-sub">MBS Quality Audit — April 2026</p>
+    <div class="exec-kpis">
+      <div class="ekpi"><div class="ekpi-val" id="e-score" style="color:var(--teal)">—</div><div class="ekpi-lbl">Overall Score</div></div>
+      <div class="ekpi"><div class="ekpi-val" id="e-tickets" style="color:var(--blue)">—</div><div class="ekpi-lbl">Tickets Audited</div></div>
+      <div class="ekpi"><div class="ekpi-val" id="e-engineers" style="color:var(--gold)">—</div><div class="ekpi-lbl">Engineers</div></div>
+      <div class="ekpi"><div class="ekpi-val" id="e-nm" style="color:var(--red)">—</div><div class="ekpi-lbl">Non-Compliant</div></div>
+    </div>
+  </div>
+  <div class="exec-body">
+    <div class="exec-cols">
+      <div id="exec-strengths"></div>
+      <div id="exec-areas"></div>
+    </div>
+    <div class="exec-section-head" style="margin-bottom:15px"><span class="edot" style="background:var(--gold)"></span><span style="color:var(--gold)">Leadership Recommendations</span></div>
+    <div class="reco-grid" id="exec-recos"></div>
+  </div>
+  <div class="exec-foot">
+    <div class="trend-chips" id="exec-trend"></div>
+    <div class="exec-ts" id="exec-ts"></div>
+  </div>
+</div>
+
+<div class="footer" id="dash-footer">Loading…</div>
+</div>
+
+<script>
+// ═══════════════════════════ DATA ════════════════════════════════════════
+const DATA = {"IMS_INC":{"weekly":{"Week 1":{"met":387,"notMet":16,"total":403,"tickets":45},"Week 2":{"met":272,"notMet":5,"total":277,"tickets":34},"Week 3":{"met":266,"notMet":13,"total":279,"tickets":34},"Week 4":{"met":113,"notMet":5,"total":118,"tickets":14}},"agents":{"Abigyat Snehi":{"met":7,"notMet":0,"total":7,"team":"Security-Active Directory","tickets":1,"score":100.0},"Afnan Farid Shaikh":{"met":7,"notMet":0,"total":7,"team":"Service Desk-Incident","tickets":1,"score":100.0},"Anjali Bisht":{"met":25,"notMet":1,"total":26,"team":"Networks-Operations","tickets":3,"score":96.15},"Anushree Sarkar":{"met":10,"notMet":3,"total":13,"team":"Service Desk-Incident","tickets":2,"score":76.92},"Arpan Nag":{"met":23,"notMet":2,"total":25,"team":"Service Desk-Incident","tickets":3,"score":92.0},"Balasaheb Gorakhnath Murke":{"met":40,"notMet":1,"total":41,"team":"Service Desk-Incident","tickets":6,"score":97.56},"Bhagwat Gorde":{"met":19,"notMet":0,"total":19,"team":"Workplace-Messaging-O365","tickets":3,"score":100.0},"Bhavana Deepthi Lakamthoti":{"met":44,"notMet":0,"total":44,"team":"Workplace","tickets":6,"score":100.0},"Binso Biju":{"met":46,"notMet":2,"total":48,"team":"Networks-Operations","tickets":6,"score":95.83},"Darshan Rajesh Agrawal":{"met":46,"notMet":2,"total":48,"team":"Workplace-Remote Tech","tickets":3,"score":95.83},"Dishant Kudikala":{"met":40,"notMet":3,"total":43,"team":"Service Desk-Incident","tickets":6,"score":93.02},"Kshitija Shivaji Nimbalkar":{"met":54,"notMet":2,"total":56,"team":"Workplace-Messaging-O365","tickets":10,"score":96.43},"Lakshmy Nair":{"met":19,"notMet":0,"total":19,"team":"Network- WAN","tickets":2,"score":100.0},"Nandita Rao":{"met":53,"notMet":2,"total":55,"team":"Service Desk-Incident","tickets":8,"score":96.36},"Nisha Mahadev Khurpe":{"met":38,"notMet":0,"total":38,"team":"Service Desk-Incident","tickets":6,"score":100.0},"Pallavi Thota":{"met":15,"notMet":0,"total":15,"team":"Service Desk-Incident","tickets":3,"score":100.0},"Prakarsh Pandey":{"met":5,"notMet":0,"total":5,"team":"Security-Active Directory","tickets":1,"score":100.0},"Prakhar Saini":{"met":4,"notMet":0,"total":4,"team":"Security-Active Directory","tickets":1,"score":100.0},"Pratik Mahendra Thakur":{"met":67,"notMet":1,"total":68,"team":"Workplace-Remote Tech","tickets":10,"score":98.53},"Preeti Awasthi":{"met":28,"notMet":0,"total":28,"team":"Service Desk-Incident","tickets":6,"score":100.0},"Punit Deepak Jain":{"met":4,"notMet":2,"total":6,"team":"Networks-Operations","tickets":2,"score":66.67},"Rahul kumar":{"met":14,"notMet":0,"total":14,"team":"Networks-Operations","tickets":2,"score":100.0},"Raja Nayak":{"met":37,"notMet":2,"total":39,"team":"Service Desk-Incident","tickets":5,"score":94.87},"Ranjan Nath":{"met":4,"notMet":0,"total":4,"team":"Workplace-Messaging-O365","tickets":1,"score":100.0},"Rashmi Baby Varghese":{"met":75,"notMet":5,"total":80,"team":"Service Desk-Incident","tickets":11,"score":93.75},"Renuka Darku Shete":{"met":4,"notMet":0,"total":4,"team":"Workplace-Desktop","tickets":1,"score":100.0},"Rohit Negi":{"met":86,"notMet":2,"total":88,"team":"Workplace-Remote Tech","tickets":11,"score":97.73},"Rutuja Athawale":{"met":16,"notMet":0,"total":16,"team":"Networks-Operations","tickets":2,"score":100.0},"Saniya Phadke":{"met":8,"notMet":0,"total":8,"team":"Workplace-Messaging-O365","tickets":1,"score":100.0},"Saurabh Budhabaware":{"met":10,"notMet":1,"total":11,"team":"Cloud-Windows","tickets":1,"score":90.91},"Shiv M Madikar":{"met":4,"notMet":0,"total":4,"team":"Cloud-Windows","tickets":1,"score":100.0},"Shiwanshi Shukla":{"met":50,"notMet":0,"total":50,"team":"Service Desk-Incident","tickets":7,"score":100.0},"Shubham Yashwant Lanka":{"met":20,"notMet":3,"total":23,"team":"Workplace-Remote Tech","tickets":3,"score":86.96},"Srinath Somireddy":{"met":96,"notMet":4,"total":100,"team":"Service Desk-Incident","tickets":16,"score":96.0},"Sumedha Baranwal":{"met":11,"notMet":1,"total":12,"team":"Workplace-One Drive","tickets":2,"score":91.67},"Thota Santosh Kumar":{"met":9,"notMet":0,"total":9,"team":"Network- WAN","tickets":2,"score":100.0}},"teams":{"Cloud-Windows":{"met":14,"notMet":1,"total":15,"tickets":2,"score":93.33},"Network":{"met":10,"notMet":1,"total":11,"tickets":3,"score":90.91},"Network- WAN":{"met":16,"notMet":0,"total":16,"tickets":1,"score":100.0},"Networks-Operations":{"met":107,"notMet":4,"total":111,"tickets":13,"score":96.4},"Security-Active Directory":{"met":16,"notMet":0,"total":16,"tickets":3,"score":100.0},"Service Desk-Incident":{"met":512,"notMet":22,"total":534,"tickets":78,"score":95.88},"Workplace":{"met":42,"notMet":0,"total":42,"tickets":4,"score":100.0},"Workplace-App Packaging":{"met":10,"notMet":1,"total":11,"tickets":2,"score":90.91},"Workplace-Desktop":{"met":12,"notMet":0,"total":12,"tickets":2,"score":100.0},"Workplace-Messaging-O365":{"met":99,"notMet":2,"total":101,"tickets":15,"score":98.02},"Workplace-Mobility":{"met":50,"notMet":1,"total":51,"tickets":8,"score":98.04},"Workplace-One Drive":{"met":8,"notMet":0,"total":8,"tickets":1,"score":100.0},"Workplace-Print Service":{"met":4,"notMet":0,"total":4,"tickets":1,"score":100.0},"Workplace-Remote Tech":{"met":138,"notMet":7,"total":145,"tickets":18,"score":95.17}},"params":{"Short Description":13,"Instructions not read/followed":8,"Closure Information":7,"Categorization":6,"Reassignment":2,"Configuration Item":1,"Status":1,"User followup as per user timezone":1},"nm":[{"Week":"Week 2","TicketNum":"INC56490086","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Short Description","Agent":"Nandita Rao","Remarks":"short decription not updated in correct formalt"},{"Week":"Week 2","TicketNum":"INC56490086","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Reassignment","Agent":"Nandita Rao","Remarks":"Initial checks are not updated before reassigning"},{"Week":"Week 1","TicketNum":"INC56294566","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Categorization","Agent":"Arpan Nag","Remarks":"incorrect categprization"},{"Week":"Week 1","TicketNum":"INC56221354","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Short Description","Agent":"Raja Nayak","Remarks":"short decription not updated in correct formalt"},{"Week":"Week 1","TicketNum":"INC56332059","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Instructions not read/followed","Agent":"Anushree Sarkar","Remarks":"User shared availability but no acknowledgment from agent"},{"Week":"Week 1","TicketNum":"INC56259833","Tower":"Workplace","Team":"Workplace-Remote Tech","Parameter":"Closure Information","Agent":"Kshitija Shivaji Nimbalkar","Remarks":"Closure notes not updated properly"},{"Week":"Week 2","TicketNum":"INC56473233","Tower":"Network","Team":"Networks-Operations","Parameter":"Closure Information","Agent":"Punit Deepak Jain","Remarks":"Closure notes not updated properly"},{"Week":"Week 3","TicketNum":"INC56613315","Tower":"Workplace","Team":"Workplace-App Packaging","Parameter":"Categorization","Agent":"Pratik Mahendra Thakur","Remarks":"incorrect categorization"},{"Week":"Week 3","TicketNum":"INC56570993","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Configuration Item","Agent":"Anushree Sarkar","Remarks":"incorrect CI"},{"Week":"Week 3","TicketNum":"INC56522526","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Categorization","Agent":"Rashmi Baby Varghese","Remarks":"incorrect categorization"},{"Week":"Week 3","TicketNum":"INC56465415","Tower":"Network","Team":"Networks-Operations","Parameter":"Closure Information","Agent":"Binso Biju","Remarks":"Resolution steps not updated in worknotes"},{"Week":"Week 1","TicketNum":"INC56223366","Tower":"Cloud","Team":"Cloud-Windows","Parameter":"Short Description","Agent":"Saurabh Budhabaware","Remarks":"Short description is unclear"},{"Week":"Week 4","TicketNum":"INC56380250","Tower":"Network","Team":"Network","Parameter":"Closure Information","Agent":"Punit Deepak Jain","Remarks":"Closure notes not updated properly"},{"Week":"Week 1","TicketNum":"INC56226411","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Instructions not read/followed","Agent":"Rashmi Baby Varghese","Remarks":"Checking with user without troubleshooting"},{"Week":"Week 1","TicketNum":"INC56292505","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Short Description","Agent":"Dishant Kudikala","Remarks":"Incorrect format of short description"},{"Week":"Week 2","TicketNum":"INC56392324","Tower":"Service Desk","Team":"Service Desk-Incident","Parameter":"Reassignment","Agent":"Srinath Somireddy","Remarks":"Ticket routed to L2 without initial troubleshooting"}],"totals":{"met":1038,"notMet":39,"total":1077,"tickets":124,"agents":36}},"IMS_SR":{"weekly":{"Week 1":{"met":583,"notMet":42,"total":625,"tickets":145},"Week 2":{"met":557,"notMet":26,"total":583,"tickets":130},"Week 3":{"met":364,"notMet":23,"total":387,"tickets":107},"Week 4":{"met":282,"notMet":17,"total":299,"tickets":66}},"agents":{"Advatiya Manoj Kumar":{"met":19,"notMet":0,"total":19,"team":"Cloud","tickets":4,"score":100.0},"Akash Kumar":{"met":36,"notMet":2,"total":38,"team":"Security-Active Directory","tickets":10,"score":94.74},"Akshata Sastur":{"met":21,"notMet":3,"total":24,"team":"Security-Active Directory","tickets":5,"score":87.5},"Akshay Dinesh Jadhav":{"met":23,"notMet":2,"total":25,"team":"Cloud","tickets":8,"score":92.0},"Amit Nemade":{"met":105,"notMet":12,"total":117,"team":"Service Mgmt-Asset","tickets":30,"score":89.74},"Anjali Bisht":{"met":7,"notMet":3,"total":10,"team":"Networks-Operations","tickets":2,"score":70.0},"Ankit Kumar":{"met":9,"notMet":0,"total":9,"team":"Security-Active Directory","tickets":2,"score":100.0},"Anushree Sarkar":{"met":60,"notMet":4,"total":64,"team":"Service Desk-Service Request","tickets":14,"score":93.75},"Balasaheb Gorakhnath Murke":{"met":98,"notMet":9,"total":107,"team":"Service Desk-Service Request","tickets":28,"score":91.59},"Bhagwat Gorde":{"met":24,"notMet":0,"total":24,"team":"Workplace-Mobility","tickets":6,"score":100.0},"Bhavana Deepthi Lakamthoti":{"met":77,"notMet":0,"total":77,"team":"Workplace-Messaging-O365","tickets":19,"score":100.0},"Darshan Rajesh Agrawal":{"met":121,"notMet":1,"total":122,"team":"Workplace-Messaging-O365","tickets":29,"score":99.18},"Dhaval Hingu":{"met":8,"notMet":2,"total":10,"team":"Cloud-Windows","tickets":2,"score":80.0},"Dishant Kudikala":{"met":173,"notMet":11,"total":184,"team":"Service Desk-Service Request","tickets":42,"score":94.02},"Dolrich Godinho":{"met":6,"notMet":2,"total":8,"team":"Cloud","tickets":2,"score":75.0},"Kshitija Shivaji Nimbalkar":{"met":57,"notMet":3,"total":60,"team":"Workplace","tickets":12,"score":95.0},"Kumar Abhinav":{"met":17,"notMet":0,"total":17,"team":"Security-Active Directory","tickets":3,"score":100.0},"Lakshmy Nair":{"met":22,"notMet":1,"total":23,"team":"Networks-Operations","tickets":5,"score":95.65},"Nandita Rao":{"met":77,"notMet":0,"total":77,"team":"Service Desk-Service Request","tickets":23,"score":100.0},"Nisha Mahadev Khurpe":{"met":58,"notMet":2,"total":60,"team":"Service Desk-Service Request","tickets":19,"score":96.67},"Pallavi Thota":{"met":29,"notMet":3,"total":32,"team":"Service Desk-Service Request","tickets":10,"score":90.62},"Prakhar Saini":{"met":21,"notMet":2,"total":23,"team":"Security-Active Directory","tickets":4,"score":91.3},"Pratik Mahendra Thakur":{"met":75,"notMet":2,"total":77,"team":"Workplace-Mobility","tickets":18,"score":97.4},"Preeti Awasthi":{"met":43,"notMet":3,"total":46,"team":"Service Desk-Service Request","tickets":12,"score":93.48},"Priyanka Anand":{"met":17,"notMet":0,"total":17,"team":"Security-Active Directory","tickets":3,"score":100.0},"Punit Deepak Jain":{"met":2,"notMet":2,"total":4,"team":"Networks-Operations","tickets":1,"score":50.0},"Raja Nayak":{"met":61,"notMet":1,"total":62,"team":"Service Desk-Service Request","tickets":14,"score":98.39},"Rashmi Baby Varghese":{"met":90,"notMet":7,"total":97,"team":"Service Desk-Service Request","tickets":24,"score":92.78},"Rohit Negi":{"met":105,"notMet":8,"total":113,"team":"Workplace-Messaging-O365","tickets":26,"score":92.92},"Saniya Phadke":{"met":37,"notMet":2,"total":39,"team":"Workplace-Windows Autopilot","tickets":11,"score":94.87},"Shivani Patil":{"met":9,"notMet":0,"total":9,"team":"Cloud-Windows","tickets":4,"score":100.0},"Shiwanshi Shukla":{"met":47,"notMet":2,"total":49,"team":"Service Desk-Service Request","tickets":12,"score":95.92},"Srinath Somireddy":{"met":45,"notMet":2,"total":47,"team":"Service Desk-Service Request","tickets":12,"score":95.74},"Veeramma Kota":{"met":44,"notMet":3,"total":47,"team":"Security-Active Directory","tickets":10,"score":93.62}},"teams":{"Cloud":{"met":47,"notMet":4,"total":51,"tickets":11,"score":92.16},"Cloud-Database":{"met":4,"notMet":2,"total":6,"tickets":2,"score":66.67},"Cloud-Windows":{"met":39,"notMet":3,"total":42,"tickets":8,"score":92.86},"Networks-Operations":{"met":59,"notMet":7,"total":66,"tickets":10,"score":89.39},"Security-Active Directory":{"met":187,"notMet":15,"total":202,"tickets":43,"score":92.57},"Service Desk-IAM":{"met":54,"notMet":1,"total":55,"tickets":14,"score":98.18},"Service Desk-Service Request":{"met":738,"notMet":45,"total":783,"tickets":195,"score":94.25},"Service Mgmt-Asset":{"met":105,"notMet":12,"total":117,"tickets":30,"score":89.74},"Workplace":{"met":97,"notMet":2,"total":99,"tickets":26,"score":97.98},"Workplace-Messaging-O365":{"met":180,"notMet":4,"total":184,"tickets":44,"score":97.83},"Workplace-Mobility":{"met":76,"notMet":2,"total":78,"tickets":17,"score":97.44},"Workplace-Print Service":{"met":29,"notMet":0,"total":29,"tickets":3,"score":100.0},"Workplace-Remote Tech":{"met":64,"notMet":7,"total":71,"tickets":18,"score":90.14},"Workplace-Windows Autopilot":{"met":68,"notMet":1,"total":69,"tickets":17,"score":98.55}},"params":{"RITM Worknotes (additional comments)":76,"State - RITM":12,"State - Task":10,"Task Worknotes-Task":8,"Task Reassignment-Task":2},"nm":[{"Week":"Week 1","TicketNum":"TASK13181228","Tower":"Service Desk","Team":"Service Desk-Service Request","Parameter":"RITM Worknotes (additional comments)","Agent":"Balasaheb Gorakhnath Murke","Remarks":"Additional comments not updated before closing"},{"Week":"Week 1","TicketNum":"TASK13162284","Tower":"Service Desk","Team":"Service Desk-Service Request","Parameter":"RITM Worknotes (additional comments)","Agent":"Shiwanshi Shukla","Remarks":"Closure follow up done but confirmation not mentioned"},{"Week":"Week 1","TicketNum":"TASK13169402","Tower":"Security","Team":"Security-Active Directory","Parameter":"State - RITM","Agent":"Veeramma Kota","Remarks":"Additional worknotes not updated while closing RITM"},{"Week":"Week 2","TicketNum":"TASK13159081","Tower":"Network","Team":"Networks-Operations","Parameter":"State - Task","Agent":"Anjali Bisht","Remarks":"Task closed directly from AUI to closed"},{"Week":"Week 3","TicketNum":"TASK13161331","Tower":"Asset Mgmt","Team":"Service Mgmt-Asset","Parameter":"State - Task","Agent":"Amit Nemade","Remarks":"Task closed directly from AUI to closed"},{"Week":"Week 4","TicketNum":"TASK13207975","Tower":"Cloud","Team":"Cloud-Database","Parameter":"State - RITM","Agent":"Dhaval Hingu","Remarks":"RITM closed directly from Open to closed"},{"Week":"Week 2","TicketNum":"TASK13188852","Tower":"Cloud","Team":"Cloud","Parameter":"State - RITM","Agent":"Dolrich Godinho","Remarks":"State changed to closed complete directly from open"}],"totals":{"met":1786,"notMet":108,"total":1894,"tickets":448,"agents":50}},"AMS_INC":{"weekly":{"Week 1":{"met":148,"notMet":13,"total":161,"tickets":26},"Week 2":{"met":72,"notMet":8,"total":80,"tickets":12},"Week 3":{"met":96,"notMet":11,"total":107,"tickets":16},"Week 4":{"met":41,"notMet":2,"total":43,"tickets":8}},"agents":{"Ankita Balakrishna Nagrale":{"met":2,"notMet":1,"total":3,"team":"AO-ERP-PTP","tickets":1,"score":66.67},"Ankolla Rahul":{"met":18,"notMet":1,"total":19,"team":"AO-ERP-O2C","tickets":3,"score":94.74},"Ashay Jadhav":{"met":16,"notMet":1,"total":17,"team":"AO-ERP-PIPO","tickets":2,"score":94.12},"Ashwin Rajesh Menon":{"met":8,"notMet":1,"total":9,"team":"AO-ERP-RTR","tickets":1,"score":88.89},"Dedeepya Chandrapatla":{"met":10,"notMet":0,"total":10,"team":"AO-ERP-RTR","tickets":2,"score":100.0},"Dhanush Ammula":{"met":4,"notMet":0,"total":4,"team":"AO-ERP-PTP","tickets":1,"score":100.0},"Jahnavi Neerukonda":{"met":12,"notMet":1,"total":13,"team":"AO-ERP-BASIS","tickets":1,"score":92.31},"Janardhan Arepalli":{"met":7,"notMet":1,"total":8,"team":"AO-ERP-PTM","tickets":1,"score":87.5},"Lavanya Dechiraju":{"met":9,"notMet":0,"total":9,"team":"AO-ERP-SECURITY","tickets":2,"score":100.0},"Madhuri Ch":{"met":19,"notMet":3,"total":22,"team":"AO-ERP-RTR","tickets":3,"score":86.36},"Mahesh Prasad Edara":{"met":37,"notMet":4,"total":41,"team":"AO-ERP-SCM","tickets":4,"score":90.24},"Meharunnisa Mohammed":{"met":18,"notMet":1,"total":19,"team":"AO-NON ERP-SHAREPOINT-ONLINE","tickets":4,"score":94.74},"Mohd Shahid Sheikh":{"met":34,"notMet":5,"total":39,"team":"AO-ERP-PTM-EHS","tickets":7,"score":87.18},"Nilanjan Nath":{"met":5,"notMet":0,"total":5,"team":"AO-ERP-BASIS","tickets":1,"score":100.0},"Papolu Harshitha":{"met":5,"notMet":0,"total":5,"team":"AO-ERP-PTM","tickets":1,"score":100.0},"Pooja Jain":{"met":5,"notMet":0,"total":5,"team":"AO-ERP-RTR","tickets":1,"score":100.0},"Prathima Janagam":{"met":33,"notMet":5,"total":38,"team":"AO-ERP-RTR","tickets":6,"score":86.84},"Rama Praneeth Kumar Obulasetty":{"met":14,"notMet":1,"total":15,"team":"AO-ERP-PTM","tickets":3,"score":93.33},"Ramesh Mekala":{"met":9,"notMet":1,"total":10,"team":"AO-ERP-O2C","tickets":2,"score":90.0},"Sai Koushik Baswapuram":{"met":4,"notMet":0,"total":4,"team":"AO-ERP-PIPO","tickets":1,"score":100.0},"Sai Preethi Maruthi":{"met":31,"notMet":4,"total":35,"team":"AO-ERP-O2C","tickets":7,"score":88.57},"Shruti Arun Gaikwad":{"met":26,"notMet":3,"total":29,"team":"AO-ERP-SCM","tickets":5,"score":89.66},"Vaishnavi Swargam":{"met":8,"notMet":0,"total":8,"team":"AO-ERP-RTR","tickets":1,"score":100.0},"Varshini Kandula":{"met":8,"notMet":0,"total":8,"team":"AO-ERP-O2C","tickets":2,"score":100.0}},"teams":{"AO-ERP-BASIS":{"met":17,"notMet":1,"total":18,"tickets":2,"score":94.44},"AO-ERP-MTO":{"met":4,"notMet":0,"total":4,"tickets":1,"score":100.0},"AO-ERP-O2C":{"met":66,"notMet":6,"total":72,"tickets":12,"score":91.67},"AO-ERP-PIPO":{"met":20,"notMet":1,"total":21,"tickets":3,"score":95.24},"AO-ERP-PTM":{"met":26,"notMet":2,"total":28,"tickets":4,"score":92.86},"AO-ERP-PTM-EHS":{"met":34,"notMet":5,"total":39,"tickets":7,"score":87.18},"AO-ERP-PTP":{"met":6,"notMet":1,"total":7,"tickets":2,"score":85.71},"AO-ERP-RTR":{"met":94,"notMet":10,"total":104,"tickets":16,"score":90.38},"AO-ERP-SCM":{"met":63,"notMet":7,"total":70,"tickets":9,"score":90.0},"AO-ERP-SECURITY":{"met":9,"notMet":0,"total":9,"tickets":2,"score":100.0},"AO-NON ERP-SHAREPOINT-ONLINE":{"met":18,"notMet":1,"total":19,"tickets":4,"score":94.74}},"params":{"Status":16,"Short Description":8,"Instructions not read/followed":4,"Work Notes - TS":3,"Closure Information":2,"Reassignment":1},"nm":[{"Week":"Week 1","TicketNum":"INC55876934","Tower":"AO","Team":"AO-ERP-O2C","Parameter":"Status","Agent":"Sai Preethi Maruthi","Remarks":"Incorrect state of pending change, no change number mentioned"},{"Week":"Week 1","TicketNum":"INC56221983","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Status","Agent":"Ashwin Rajesh Menon","Remarks":"Incorrect state of pending change, no change number mentioned"},{"Week":"Week 2","TicketNum":"INC55810590","Tower":"AO","Team":"AO-ERP-O2C","Parameter":"Status","Agent":"Sai Preethi Maruthi","Remarks":"Incorrect state of pending change, no change number mentioned"},{"Week":"Week 2","TicketNum":"INC56462717","Tower":"AO","Team":"AO-ERP-SCM","Parameter":"Short Description","Agent":"Shruti Arun Gaikwad","Remarks":"Incorrect format of short description"},{"Week":"Week 3","TicketNum":"INC56503140","Tower":"AO","Team":"AO-ERP-SCM","Parameter":"Short Description","Agent":"Mahesh Prasad Edara","Remarks":"Incorrect format of short description"},{"Week":"Week 1","TicketNum":"INC55875247","Tower":"AO","Team":"AO-ERP-PTM-EHS","Parameter":"Status","Agent":"Mohd Shahid Sheikh","Remarks":"State changed from Awaiting change to resolved, state flow not followed"},{"Week":"Week 3","TicketNum":"INC56102724","Tower":"AO","Team":"AO-ERP-O2C","Parameter":"Status","Agent":"Ramesh Mekala","Remarks":"State changed from Awaiting change without follow-up"},{"Week":"Week 1","TicketNum":"INC55764289","Tower":"AO","Team":"AO-ERP-PTM-EHS","Parameter":"Work Notes - TS","Agent":"Mohd Shahid Sheikh","Remarks":"Work notes not updated on daily basis"},{"Week":"Week 2","TicketNum":"INC55753221","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Work Notes - TS","Agent":"Prathima Janagam","Remarks":"Worknotes not updated between 24 Feb to 27 Feb"},{"Week":"Week 3","TicketNum":"INC56533787","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Short Description","Agent":"Madhuri Ch","Remarks":"Short description not in understandable format"}],"totals":{"met":357,"notMet":34,"total":391,"tickets":61,"agents":26}},"AMS_SR":{"weekly":{"Week 1":{"met":189,"notMet":44,"total":233,"tickets":54},"Week 2":{"met":223,"notMet":37,"total":260,"tickets":58},"Week 3":{"met":104,"notMet":22,"total":126,"tickets":30},"Week 4":{"met":114,"notMet":11,"total":125,"tickets":24}},"agents":{"Ankit Majumder":{"met":68,"notMet":20,"total":88,"team":"AO-ERP-SECURITY","tickets":20,"score":77.27},"Ankolla Rahul":{"met":23,"notMet":2,"total":25,"team":"AO-ERP-O2C","tickets":4,"score":92.0},"Ashritha Vemula":{"met":18,"notMet":7,"total":25,"team":"AO-ERP-RTR","tickets":6,"score":72.0},"Ashwin Rajesh Menon":{"met":3,"notMet":2,"total":5,"team":"AO-ERP-RTR","tickets":1,"score":60.0},"C Pradeepkumar":{"met":11,"notMet":0,"total":11,"team":"AO-ERP-RTR","tickets":1,"score":100.0},"Chappidi Akhila":{"met":19,"notMet":4,"total":23,"team":"AO-ERP-ABAP","tickets":5,"score":82.61},"Cuddapah Praneetha":{"met":14,"notMet":1,"total":15,"team":"AO-ERP-BASIS","tickets":3,"score":93.33},"Dhanshetty Sneha":{"met":21,"notMet":1,"total":22,"team":"AO-ERP-ABAP","tickets":4,"score":95.45},"Harikadevi Chitturi":{"met":5,"notMet":4,"total":9,"team":"AO-ERP-ABAP","tickets":2,"score":55.56},"Harshit Gupta":{"met":11,"notMet":2,"total":13,"team":"AO-ERP-BASIS","tickets":4,"score":84.62},"Karuna Jha":{"met":9,"notMet":8,"total":17,"team":"AO-ERP-SECURITY","tickets":6,"score":52.94},"Krishna Sai Ommi":{"met":20,"notMet":3,"total":23,"team":"AO-ERP-MTO","tickets":7,"score":86.96},"Lavanya Dechiraju":{"met":79,"notMet":8,"total":87,"team":"AO-ERP-SECURITY","tickets":17,"score":90.8},"Madhuri Ch":{"met":20,"notMet":1,"total":21,"team":"AO-ERP-RTR","tickets":5,"score":95.24},"Meharunnisa Mohammed":{"met":35,"notMet":1,"total":36,"team":"AO-NON ERP-SHAREPOINT-ONLINE","tickets":3,"score":97.22},"Nilanjan Nath":{"met":13,"notMet":2,"total":15,"team":"AO-ERP-BASIS","tickets":3,"score":86.67},"Penumatsa Hemanu Varsha":{"met":72,"notMet":14,"total":86,"team":"AO-ERP-SECURITY","tickets":21,"score":83.72},"Prakash Jureddi":{"met":28,"notMet":9,"total":37,"team":"AO-ERP-SECURITY","tickets":9,"score":75.68},"Prathima Janagam":{"met":14,"notMet":0,"total":14,"team":"AO-ERP-RTR","tickets":2,"score":100.0},"Sai Koushik Baswapuram":{"met":25,"notMet":8,"total":33,"team":"AO-ERP-PIPO","tickets":5,"score":75.76},"Sai Preethi Maruthi":{"met":5,"notMet":0,"total":5,"team":"AO-ERP-O2C","tickets":1,"score":100.0},"Shruti Arun Gaikwad":{"met":8,"notMet":1,"total":9,"team":"AO-ERP-SCM","tickets":1,"score":88.89},"Vaishnavi Swargam":{"met":7,"notMet":3,"total":10,"team":"AO-ERP-RTR","tickets":3,"score":70.0},"Vamsidhar Reddy Bollampally":{"met":22,"notMet":2,"total":24,"team":"AO-ERP-BASIS","tickets":5,"score":91.67},"Varshini Kandula":{"met":21,"notMet":0,"total":21,"team":"AO-ERP-O2C","tickets":3,"score":100.0}},"teams":{"AO-ERP-ABAP":{"met":54,"notMet":10,"total":64,"tickets":16,"score":84.38},"AO-ERP-BASIS":{"met":78,"notMet":10,"total":88,"tickets":24,"score":88.64},"AO-ERP-MTO":{"met":20,"notMet":3,"total":23,"tickets":7,"score":86.96},"AO-ERP-O2C":{"met":49,"notMet":2,"total":51,"tickets":8,"score":96.08},"AO-ERP-PIPO":{"met":27,"notMet":8,"total":35,"tickets":6,"score":77.14},"AO-ERP-PTM-EHS":{"met":11,"notMet":2,"total":13,"tickets":2,"score":84.62},"AO-ERP-RTR":{"met":85,"notMet":17,"total":102,"tickets":23,"score":83.33},"AO-ERP-SCM":{"met":8,"notMet":1,"total":9,"tickets":1,"score":88.89},"AO-ERP-SECURITY":{"met":256,"notMet":59,"total":315,"tickets":73,"score":81.27},"AO-NON ERP-SHAREPOINT-ONLINE":{"met":35,"notMet":1,"total":36,"tickets":3,"score":97.22}},"params":{"RITM Worknotes (additional comments)":44,"State - Task":37,"State - RITM":18,"Task Worknotes-Task":15},"nm":[{"Week":"Week 1","TicketNum":"TASK13165019","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"State - Task","Agent":"Karuna Jha","Remarks":"State changed to Closed complete directly from ARI without moving to WIP"},{"Week":"Week 1","TicketNum":"TASK13165019","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"State - RITM","Agent":"Karuna Jha","Remarks":"State changed to Closed complete directly from ARI without moving to WIP"},{"Week":"Week 1","TicketNum":"TASK13151498","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"RITM Worknotes (additional comments)","Agent":"Ankit Majumder","Remarks":"Additional comments not updated in worknotes"},{"Week":"Week 2","TicketNum":"TASK13183844","Tower":"AO","Team":"AO-ERP-ABAP","Parameter":"State - Task","Agent":"Dhanshetty Sneha","Remarks":"State changed to Closed complete directly from ARI without moving to WIP"},{"Week":"Week 2","TicketNum":"TASK13188384","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"State - Task","Agent":"Penumatsa Hemanu Varsha","Remarks":"State changed to Closed complete directly from ARI without moving to WIP"},{"Week":"Week 3","TicketNum":"TASK13192245","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"State - Task","Agent":"Penumatsa Hemanu Varsha","Remarks":"State changed to Closed complete directly from ARI without moving to WIP"},{"Week":"Week 4","TicketNum":"TASK13189512","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"State - Task","Agent":"Penumatsa Hemanu Varsha","Remarks":"State changed to Closed complete directly from ARI without moving to WIP"},{"Week":"Week 1","TicketNum":"TASK13174246","Tower":"AO","Team":"AO-ERP-BASIS","Parameter":"RITM Worknotes (additional comments)","Agent":"Anirudh Guru Shasank Jalumuri","Remarks":"Additional comments not updated in worknotes"},{"Week":"Week 2","TicketNum":"TASK13174252","Tower":"AO","Team":"AO-ERP-SECURITY","Parameter":"Task Worknotes-Task","Agent":"Prakash Jureddi","Remarks":"No appropriate worknotes updated"}],"totals":{"met":630,"notMet":114,"total":744,"tickets":166,"agents":42}},
+"CHG_ALL":{"weekly":{"Week 1":{"met":208,"notMet":19,"total":227,"tickets":26},"Week 2":{"met":190,"notMet":23,"total":213,"tickets":26},"Week 3":{"met":202,"notMet":23,"total":225,"tickets":26},"Week 4":{"met":206,"notMet":18,"total":224,"tickets":26}},"agents":{"Advatiya Manoj Kumar":{"met":15,"notMet":2,"total":17,"team":"Cloud-Windows","tickets":2,"score":88.24},"Akshata Sastur":{"met":35,"notMet":7,"total":42,"team":"Security-Active Directory","tickets":5,"score":83.33},"Akshay Dinesh Jadhav":{"met":49,"notMet":2,"total":51,"team":"Cloud-Windows","tickets":7,"score":96.08},"Anjali Bisht":{"met":9,"notMet":0,"total":9,"team":"Networks-Operations","tickets":1,"score":100.0},"Ankolla Rahul":{"met":21,"notMet":3,"total":24,"team":"AO-ERP-O2C","tickets":3,"score":87.5},"Ashritha Vemula":{"met":23,"notMet":2,"total":25,"team":"AO-ERP-RTR","tickets":3,"score":92.0},"Binso Biju":{"met":14,"notMet":3,"total":17,"team":"Networks-Operations","tickets":2,"score":82.35},"Dedeepya Chandrapatla":{"met":6,"notMet":2,"total":8,"team":"AO-ERP-RTR","tickets":1,"score":75.0},"Dhaval Hingu":{"met":23,"notMet":1,"total":24,"team":"Cloud-Windows","tickets":8,"score":95.83},"Divyam Mahajan":{"met":37,"notMet":3,"total":40,"team":"Workplace","tickets":5,"score":92.5},"Dolrich Godinho":{"met":25,"notMet":0,"total":25,"team":"Cloud-Windows","tickets":3,"score":100.0},"Girija Bramhanand Trimal":{"met":18,"notMet":0,"total":18,"team":"Cloud-Windows","tickets":2,"score":100.0},"Harshit Gupta":{"met":14,"notMet":2,"total":16,"team":"AO-ERP-BASIS","tickets":2,"score":87.5},"Lakshmy Nair":{"met":14,"notMet":2,"total":16,"team":"Networks-Operations","tickets":2,"score":87.5},"Nilanjan Nath":{"met":5,"notMet":3,"total":8,"team":"AO-ERP-BASIS","tickets":1,"score":62.5},"Prasad Dhanawade":{"met":16,"notMet":0,"total":16,"team":"Cloud-Linux","tickets":2,"score":100.0},"Renuka Darku Shete":{"met":26,"notMet":0,"total":26,"team":"Workplace-App Packaging","tickets":4,"score":100.0},"Saurabh Budhabaware":{"met":24,"notMet":1,"total":25,"team":"Cloud-Windows","tickets":3,"score":96.0},"Shivani Patil":{"met":27,"notMet":0,"total":27,"team":"Cloud-Windows","tickets":3,"score":100.0},"Shriya Burla":{"met":67,"notMet":7,"total":74,"team":"Cloud-Linux","tickets":9,"score":90.54},"Thota Santosh Kumar":{"met":23,"notMet":6,"total":29,"team":"Networks-Operations","tickets":5,"score":79.31},"Uma Lakshmi Sai Gude":{"met":35,"notMet":7,"total":42,"team":"AO-ERP-BASIS","tickets":5,"score":83.33},"Vaishnavi Swargam":{"met":14,"notMet":2,"total":16,"team":"AO-ERP-RTR","tickets":2,"score":87.5}},"teams":{"AO-ERP-BASIS":{"met":55,"notMet":11,"total":66,"tickets":8,"score":83.33},"AO-ERP-O2C":{"met":42,"notMet":6,"total":48,"tickets":6,"score":87.5},"AO-ERP-RTR":{"met":73,"notMet":9,"total":82,"tickets":10,"score":89.02},"Cloud-Linux":{"met":116,"notMet":7,"total":123,"tickets":14,"score":94.31},"Cloud-Windows":{"met":162,"notMet":6,"total":168,"tickets":19,"score":96.43},"Networks-Operations":{"met":78,"notMet":12,"total":90,"tickets":10,"score":86.67},"Security-Active Directory":{"met":54,"notMet":9,"total":63,"tickets":7,"score":85.71},"Workplace":{"met":42,"notMet":3,"total":45,"tickets":5,"score":93.33},"Workplace-App Packaging":{"met":43,"notMet":1,"total":44,"tickets":5,"score":97.73}},"params":{"Task Completion":31,"Closure code":30,"RFC Template":16,"Pre / Post Test":3,"4 eye":2,"Description":1},"nm":[{"Week":"Week 1","TicketNum":"CHG1361687","Tower":"Security","Team":"Security-Active Directory","Parameter":"Description","Agent":"Akshata Sastur","Remarks":"Short description not updated as per format"},{"Week":"Week 1","TicketNum":"CHG1361687","Tower":"Security","Team":"Security-Active Directory","Parameter":"Closure code","Agent":"Akshata Sastur","Remarks":"Closure notes not updated in detail"},{"Week":"Week 1","TicketNum":"CHG1369408","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Task Completion","Agent":"Vaishnavi Swargam","Remarks":"Ctask is incomplete"},{"Week":"Week 2","TicketNum":"CHG1370278","Tower":"AO","Team":"AO-ERP-BASIS","Parameter":"Pre / Post Test","Agent":"Uma Lakshmi Sai Gude","Remarks":"Artifacts are not attached"},{"Week":"Week 2","TicketNum":"CHG1371615","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Task Completion","Agent":"Ashritha Vemula","Remarks":"Assignment group not updated"},{"Week":"Week 3","TicketNum":"CHG1374460","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Task Completion","Agent":"Vaishnavi Swargam","Remarks":"Ctask is closed incomplete"},{"Week":"Week 3","TicketNum":"CHG1371423","Tower":"Network","Team":"Networks-Operations","Parameter":"Closure code","Agent":"Thota Santosh Kumar","Remarks":"Closure notes not updated in detail"},{"Week":"Week 4","TicketNum":"CHG1374012","Tower":"AO","Team":"AO-ERP-BASIS","Parameter":"Closure code","Agent":"Uma Lakshmi Sai Gude","Remarks":"Closure notes not updated properly"},{"Week":"Week 4","TicketNum":"CHG1375001","Tower":"Security","Team":"Security-Active Directory","Parameter":"Closure code","Agent":"Akshata Sastur","Remarks":"Closure notes not updated properly"}],"totals":{"met":806,"notMet":83,"total":889,"tickets":104,"agents":60}},
+"CHG_IMS":{"weekly":{"Week 1":{"met":127,"notMet":12,"total":139,"tickets":16},"Week 2":{"met":107,"notMet":8,"total":115,"tickets":15},"Week 3":{"met":126,"notMet":11,"total":137,"tickets":15},"Week 4":{"met":178,"notMet":9,"total":187,"tickets":20}},"agents":{"Akshata Sastur":{"met":35,"notMet":7,"total":42,"team":"Security-Active Directory","tickets":5,"score":83.33},"Akshay Dinesh Jadhav":{"met":27,"notMet":2,"total":29,"team":"Cloud-Windows","tickets":4,"score":93.1},"Anjali Bisht":{"met":9,"notMet":0,"total":9,"team":"Networks-Operations","tickets":1,"score":100.0},"Binso Biju":{"met":14,"notMet":3,"total":17,"team":"Networks-Operations","tickets":2,"score":82.35},"Dhaval Hingu":{"met":23,"notMet":1,"total":24,"team":"Cloud-Windows","tickets":8,"score":95.83},"Divyam Mahajan":{"met":37,"notMet":3,"total":40,"team":"Workplace","tickets":5,"score":92.5},"Dolrich Godinho":{"met":25,"notMet":0,"total":25,"team":"Cloud-Windows","tickets":3,"score":100.0},"Girija Bramhanand Trimal":{"met":18,"notMet":0,"total":18,"team":"Cloud-Windows","tickets":2,"score":100.0},"Lakshmy Nair":{"met":14,"notMet":2,"total":16,"team":"Networks-Operations","tickets":2,"score":87.5},"Prasad Dhanawade":{"met":16,"notMet":0,"total":16,"team":"Cloud-Linux","tickets":2,"score":100.0},"Renuka Darku Shete":{"met":26,"notMet":0,"total":26,"team":"Workplace-App Packaging","tickets":4,"score":100.0},"Saurabh Budhabaware":{"met":24,"notMet":1,"total":25,"team":"Cloud-Windows","tickets":3,"score":96.0},"Shivani Patil":{"met":27,"notMet":0,"total":27,"team":"Cloud-Windows","tickets":3,"score":100.0},"Shriya Burla":{"met":67,"notMet":7,"total":74,"team":"Cloud-Linux","tickets":9,"score":90.54},"Thota Santosh Kumar":{"met":23,"notMet":6,"total":29,"team":"Networks-Operations","tickets":5,"score":79.31}},"teams":{"Cloud-Linux":{"met":116,"notMet":7,"total":123,"tickets":14,"score":94.31},"Cloud-Windows":{"met":162,"notMet":6,"total":168,"tickets":19,"score":96.43},"Networks-Operations":{"met":78,"notMet":12,"total":90,"tickets":10,"score":86.67},"Security-Active Directory":{"met":54,"notMet":9,"total":63,"tickets":7,"score":85.71},"Workplace":{"met":42,"notMet":3,"total":45,"tickets":5,"score":93.33},"Workplace-App Packaging":{"met":43,"notMet":1,"total":44,"tickets":5,"score":97.73}},"params":{"Closure code":17,"Task Completion":7,"RFC Template":6,"Pre / Post Test":3,"4 eye":2,"Description":1},"nm":[{"Week":"Week 1","TicketNum":"CHG1361687","Tower":"Security","Team":"Security-Active Directory","Parameter":"Description","Agent":"Akshata Sastur","Remarks":"Short description not updated as per format"},{"Week":"Week 1","TicketNum":"CHG1361687","Tower":"Security","Team":"Security-Active Directory","Parameter":"Closure code","Agent":"Akshata Sastur","Remarks":"Closure notes not updated in detail"},{"Week":"Week 1","TicketNum":"CHG1365223","Tower":"Network","Team":"Networks-Operations","Parameter":"Closure code","Agent":"Thota Santosh Kumar","Remarks":"Closure notes not updated in detail"},{"Week":"Week 2","TicketNum":"CHG1370305","Tower":"Security","Team":"Security-Active Directory","Parameter":"Closure code","Agent":"Akshata Sastur","Remarks":"Closure notes not updated in detail"},{"Week":"Week 3","TicketNum":"CHG1371423","Tower":"Network","Team":"Networks-Operations","Parameter":"Closure code","Agent":"Thota Santosh Kumar","Remarks":"Closure notes not updated in detail"},{"Week":"Week 4","TicketNum":"CHG1375001","Tower":"Security","Team":"Security-Active Directory","Parameter":"Closure code","Agent":"Akshata Sastur","Remarks":"Closure notes not updated properly"}],"totals":{"met":538,"notMet":40,"total":578,"tickets":66,"agents":35}},
+"CHG_AMS":{"weekly":{"Week 1":{"met":81,"notMet":7,"total":88,"tickets":10},"Week 2":{"met":83,"notMet":15,"total":98,"tickets":11},"Week 3":{"met":76,"notMet":12,"total":88,"tickets":11},"Week 4":{"met":28,"notMet":9,"total":37,"tickets":8}},"agents":{"Ankolla Rahul":{"met":21,"notMet":3,"total":24,"team":"AO-ERP-O2C","tickets":3,"score":87.5},"Ashritha Vemula":{"met":23,"notMet":2,"total":25,"team":"AO-ERP-RTR","tickets":3,"score":92.0},"Dedeepya Chandrapatla":{"met":6,"notMet":2,"total":8,"team":"AO-ERP-RTR","tickets":1,"score":75.0},"Gnanadeep Katakam":{"met":9,"notMet":0,"total":9,"team":"AO-ERP-RTR","tickets":1,"score":100.0},"Harshit Gupta":{"met":14,"notMet":2,"total":16,"team":"AO-ERP-BASIS","tickets":2,"score":87.5},"Nilanjan Nath":{"met":5,"notMet":3,"total":8,"team":"AO-ERP-BASIS","tickets":1,"score":62.5},"Uma Lakshmi Sai Gude":{"met":35,"notMet":7,"total":42,"team":"AO-ERP-BASIS","tickets":5,"score":83.33},"Vaishnavi Swargam":{"met":14,"notMet":2,"total":16,"team":"AO-ERP-RTR","tickets":2,"score":87.5}},"teams":{"AO-ERP-BASIS":{"met":55,"notMet":11,"total":66,"tickets":8,"score":83.33},"AO-ERP-O2C":{"met":42,"notMet":6,"total":48,"tickets":6,"score":87.5},"AO-ERP-RTR":{"met":73,"notMet":9,"total":82,"tickets":10,"score":89.02},"AO-ERP-SECURITY":{"met":13,"notMet":3,"total":16,"tickets":2,"score":81.25}},"params":{"Task Completion":24,"RFC Template":10,"Closure code":13,"Pre / Post Test":0},"nm":[{"Week":"Week 1","TicketNum":"CHG1369408","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Task Completion","Agent":"Vaishnavi Swargam","Remarks":"Ctask is incomplete"},{"Week":"Week 2","TicketNum":"CHG1370278","Tower":"AO","Team":"AO-ERP-BASIS","Parameter":"Pre / Post Test","Agent":"Uma Lakshmi Sai Gude","Remarks":"Artifacts are not attached"},{"Week":"Week 2","TicketNum":"CHG1371615","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Task Completion","Agent":"Ashritha Vemula","Remarks":"Assignment group not updated"},{"Week":"Week 3","TicketNum":"CHG1374460","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"Task Completion","Agent":"Vaishnavi Swargam","Remarks":"Ctask is closed incomplete"},{"Week":"Week 4","TicketNum":"CHG1374012","Tower":"AO","Team":"AO-ERP-BASIS","Parameter":"Closure code","Agent":"Uma Lakshmi Sai Gude","Remarks":"Closure notes not updated properly"},{"Week":"Week 2","TicketNum":"CHG1367079","Tower":"AO","Team":"AO-ERP-RTR","Parameter":"RFC Template","Agent":"Dedeepya Chandrapatla","Remarks":"Change is not closed as per schedule"}],"totals":{"met":268,"notMet":43,"total":311,"tickets":38,"agents":26}}};
+
+// ═══════════════ EXEC SUMMARY CONTENT ═══════════════════════════════════
+const EXEC_CONTENT = {
+  IMS_INC:{title:"IMS — Incident Audit (INC) Executive Summary",sub:"IMS Infra Managed Service · INC Audit · April 2026",strengths:[{icon:"✓",head:"96.38% Overall Compliance",body:"IMS INC audit delivered a strong 96.38% compliance rate across 1,077 parameters and 124 tickets. Only 39 non-compliant instances were recorded, reflecting disciplined incident handling."},{icon:"📈",head:"Week 2 Best Performance (98.19%)",body:"Week 2 achieved 98.19% — the highest weekly score of the period. Non-Met count dropped to just 5, demonstrating significant improvement from Week 1's baseline."},{icon:"🏆",head:"50% Engineers at Perfect Score",body:"18 out of 36 engineers achieved a perfect 100% compliance rate. Teams including Network-WAN, Security-Active Directory, and Workplace all recorded flawless performance."},{icon:"👥",head:"Strong Service Desk Coverage",body:"Service Desk-Incident team processed 534 parameters across 78 tickets with a 95.88% compliance score, demonstrating consistent quality at scale."}],areas:[{icon:"⚠",head:"Short Description — Top Failure (13 NM)",body:"Short Description is the single most recurring non-compliance with 13 instances. Agents are not following the prescribed format, requiring targeted refresher training."},{icon:"📋",head:"Closure Information Gaps (7 NM)",body:"7 incidents failed the Closure Information check. Notes are either missing or incomplete — a direct indicator of inadequate closure template discipline."},{icon:"🔁",head:"Instructions Not Followed (8 NM)",body:"Strike processing errors and user follow-up failures account for 8 non-compliances. Agents are processing strikes post user response or ignoring SOP steps."},{icon:"🔴",head:"Bottom Engineers Need Coaching",body:"Punit Deepak Jain (66.67%), Anushree Sarkar (76.92%), and Shubham Lanka (86.96%) are the lowest scorers. Immediate 1:1 coaching is recommended for the bottom 2."}],recos:[{badge:"1",urgent:true,title:"Short Description SOP Refresher",body:"Issue a mandatory refresher on the short description format to all INC engineers. The 13 failures represent a systemic gap. Target full compliance in next cycle."},{badge:"2",urgent:true,title:"Closure Information Template",body:"Reinforce the closure note requirement. All agents must complete the closure information field with RCA and resolution steps before ticket closure."},{badge:"3",urgent:false,title:"1:1 Coaching Bottom 3 Engineers",body:"Punit Deepak Jain, Anushree Sarkar, and Shubham Lanka require immediate 1:1 coaching sessions focused on their specific failure parameters."},{badge:"4",urgent:false,title:"Recognise Week 2 Performance",body:"Acknowledge the Week 2 improvement publicly. The drop from 16 NM (W1) to 5 NM (W2) shows effective corrective action. Reinforce this behaviour."},{badge:"5",urgent:false,title:"Categorization Accuracy Training",body:"6 categorization failures signal knowledge gaps. Include a categorization accuracy module in the next quality training cycle."},{badge:"6",urgent:false,title:"Replicate Top Performers",body:"Document workflows of Shiwanshi Shukla, Bhavana Deepthi Lakamthoti, and Nisha Mahadev Khurpe (all 100%) as internal best-practice references."}],trend:[{w:"Week 1",s:"96.03%",dir:"flat"},{w:"Week 2",s:"98.19%",dir:"up"},{w:"Week 3",s:"95.34%",dir:"down"},{w:"Week 4",s:"95.76%",dir:"up"}]},
+  IMS_SR:{title:"IMS — Service Request Audit (SR) Executive Summary",sub:"IMS Infra Managed Service · SR Audit · April 2026",strengths:[{icon:"✓",head:"94.30% Overall Quality Score",body:"IMS SR audit achieved 94.30% across 1,894 parameters and 448 tickets. The scale of SR audits is significantly larger than INC, making this compliance rate commendable."},{icon:"📈",head:"Week 2 Best Performance (95.54%)",body:"Week 2 achieved the highest SR weekly score of 95.54%, with only 26 non-compliant parameters. This marks a positive trend from Week 1 performance."},{icon:"🏆",head:"Multiple Teams at 100%",body:"5 teams achieved perfect compliance: Workplace-Print Service, Workplace-SCCM, Workplace-Unified Communications, Workplace-App Packaging, Workplace-Windows Autopilot."},{icon:"👥",head:"Darshan Rajesh Agrawal at 99.18%",body:"Darshan Rajesh Agrawal led with 99.18% across 122 parameters and 29 tickets — an outstanding individual performance at the highest volume."}],areas:[{icon:"⚠",head:"RITM Worknotes — 76 of 108 Failures (70%)",body:"RITM Worknotes (additional comments) accounts for 70% of all Not-Met instances. This systemic gap in closing RITM worknotes is the single biggest improvement lever."},{icon:"📋",head:"Cloud-Database at 66.67%",body:"Cloud-Database team recorded the lowest score at 66.67% across 6 parameters. Targeted review and coaching of the Cloud-Database SR process is needed urgently."},{icon:"🔁",head:"Service Mgmt-Asset (89.74%)",body:"Asset Management team recorded 12 non-compliances across 117 parameters. Worknotes and RITM closure processes need reinforcement."},{icon:"🔴",head:"Punit Deepak Jain (50%), Anjali Bisht (70%)",body:"Punit Deepak Jain recorded only 50% in SR audit — worst performer. Anjali Bisht at 70% also requires urgent attention on state flow compliance."}],recos:[{badge:"1",urgent:true,title:"RITM Worknotes Mandatory Training",body:"76 of 108 Not-Met cases involve RITM worknotes. Issue immediate SOP update requiring agents to add additional comments before any RITM state change or closure."},{badge:"2",urgent:true,title:"Cloud-Database Immediate Review",body:"Cloud-Database scored only 66.67%. Schedule a structured quality review with the Cloud DB team lead in next cycle. Target 90%+ in the next audit."},{badge:"3",urgent:true,title:"Urgent Coaching — Punit Deepak Jain",body:"50% SR compliance is critically low. Immediate 1:1 intervention covering state flow, worknotes, and RITM closure process is required before the next audit."},{badge:"4",urgent:false,title:"State Flow Compliance Refresher",body:"State - RITM and State - Task together account for 22 failures. Provide a visual state-flow guide and incorporate into onboarding and quality reviews."},{badge:"5",urgent:false,title:"Recognise Darshan Rajesh Agrawal",body:"99.18% across 122 parameters with 29 tickets is outstanding. Formal recognition in team communications will reinforce high-performance culture."},{badge:"6",urgent:false,title:"Service Mgmt-Asset Structured Review",body:"Amit Nemade alone contributed 12 NM instances. The Asset Management team needs a dedicated worknotes process review and coaching session."}],trend:[{w:"Week 1",s:"93.28%",dir:"flat"},{w:"Week 2",s:"95.54%",dir:"up"},{w:"Week 3",s:"94.06%",dir:"down"},{w:"Week 4",s:"94.31%",dir:"up"}]},
+  CHG_ALL:{title:"IMS & AMS — Change Audit (Combined) Executive Summary",sub:"Both Towers Combined · Change Audit · April 2026 · 104 tickets · 60 engineers",strengths:[{icon:"✓",head:"90.66% Combined Quality Score",body:"The combined IMS & AMS Change Audit delivered 90.66% compliance across 889 parameters and 104 tickets. Cloud-Windows IMS led at 96.43%, demonstrating strong IMS infra compliance."},{icon:"📈",head:"Week 4 Recovery to 91.96%",body:"Week 4 recorded the highest change compliance at 91.96%, recovering from Week 2's dip to 89.20%. Both IMS and AMS towers showed improving trends in W4."},{icon:"🏆",head:"Cloud-Windows & Workplace Teams Excel",body:"Cloud-Windows (96.43%), Workplace-App Packaging (97.73%), and Workplace-Messaging-O365 (100%) lead the combined board. IMS cloud teams consistently outperform."},{icon:"👥",head:"35%+ Engineers at Perfect Score",body:"Over 20 engineers achieved 100% compliance across the combined audit. Dolrich Godinho, Girija Bramhanand Trimal, Shivani Patil, and Renuka Darku Shete all perfect."}],areas:[{icon:"⚠",head:"Task Completion — 31 NM Cases",body:"Task Completion is the top failure across both towers with 31 instances. Change tasks are being closed incomplete or without proper assignment group updates — a critical gap."},{icon:"📋",head:"Closure Code — 30 NM Cases",body:"Closure code failures persist across both IMS and AMS teams. Agents are not updating closure notes with sufficient detail — a systemic cross-tower issue."},{icon:"🔁",head:"AO-ERP-BASIS at 83.33% — Lowest AMS Team",body:"AO-ERP-BASIS recorded the lowest AMS Change score with 11 NM cases across 66 parameters. Uma Lakshmi Sai Gude alone has 7 NM cases requiring immediate coaching."},{icon:"🔴",head:"Nilanjan Nath (62.5%) — Critical",body:"Nilanjan Nath at 62.5% is the lowest individual score in the combined audit. With 3 NM cases (Closure code, RFC Template, Task Completion) urgent intervention is required."}],recos:[{badge:"1",urgent:true,title:"Task Completion SOP — Both Towers",body:"31 Task Completion failures spanning IMS and AMS demand immediate enforcement. All change tasks must have assignment group and assignee updated before closure."},{badge:"2",urgent:true,title:"Closure Code Template Enforcement",body:"30 closure code failures in one month is systemic. Provide a mandatory closure notes template with minimum fields. Block ticket closure until all fields are populated."},{badge:"3",urgent:true,title:"Nilanjan Nath & Uma Lakshmi — Coaching",body:"Both engineers have multiple NM cases in RFC Template, Closure code, and Task Completion. Schedule immediate back-to-back coaching sessions within one week."},{badge:"4",urgent:false,title:"RFC Schedule Adherence Program",body:"16 RFC Template failures indicate changes not closed within scheduled window. Introduce CAB window reminders 24 hours before deadline for all change owners."},{badge:"5",urgent:false,title:"IMS Cloud Best Practice Sharing",body:"IMS Cloud-Windows achieved 96.43%. Share their change closure workflow with AMS teams scoring below 90% — particularly AO-ERP-BASIS and AO-ERP-SECURITY."},{badge:"6",urgent:false,title:"Weekly Change Quality Review",body:"Establish a weekly cross-tower (IMS + AMS) change quality review meeting. Review NM records jointly to identify patterns and share corrective actions."}],trend:[{w:"Week 1",s:"91.63%",dir:"flat"},{w:"Week 2",s:"89.20%",dir:"down"},{w:"Week 3",s:"89.78%",dir:"up"},{w:"Week 4",s:"91.96%",dir:"up"}]},
+  CHG_IMS:{title:"IMS — Change Audit Executive Summary",sub:"IMS Infra Managed Service · Change Audit · Cloud / Network / Security / Workplace · April 2026",strengths:[{icon:"✓",head:"93.09% IMS Change Quality Score",body:"IMS-only Change Audit achieved 93.09% across 578 parameters and 66 tickets. This reflects strong change management discipline across Cloud, Network, Security, and Workplace teams."},{icon:"📈",head:"Steady Week 4 Recovery (93.96%)",body:"Week 4 recorded 93.96% — the highest IMS Change weekly score. The month ended on an upward trend after a brief dip, indicating corrective actions took effect."},{icon:"🏆",head:"Cloud-Windows Leading at 96.43%",body:"Cloud-Windows achieved 96.43% across 168 parameters across 19 tickets. Dolrich Godinho, Girija Bramhanand Trimal, and Shivani Patil all achieved 100%."},{icon:"👥",head:"Workplace Teams at Strong Compliance",body:"Workplace-App Packaging (97.73%) and Workplace (93.33%) demonstrate strong IMS change process adherence. Renuka Darku Shete achieved 100% across 26 parameters."}],areas:[{icon:"⚠",head:"Closure Code — 17 NM Cases (IMS Share)",body:"17 of 30 total closure code failures belong to IMS teams. Security-Active Directory and Networks-Operations are the primary contributors to this parameter's failures."},{icon:"📋",head:"Networks-Operations — 86.67% Score",body:"Networks-Operations recorded 86.67% with 12 NM cases across 90 parameters. Thota Santosh Kumar (79.31%) and Binso Biju (82.35%) are the key underperformers."},{icon:"🔁",head:"Security-Active Directory — 85.71%",body:"Security team recorded 85.71% with 9 NM cases. Akshata Sastur accounts for 7 of these with repeated Closure code and Description failures across multiple tickets."},{icon:"🔴",head:"Thota Santosh Kumar (79.31%) — Urgent",body:"Thota Santosh Kumar has 6 NM cases across Closure code and Task Completion — the most non-compliances among IMS Change engineers. Immediate coaching required."}],recos:[{badge:"1",urgent:true,title:"Akshata Sastur — Focused Coaching",body:"7 NM cases across Security team in Closure code and Description. Schedule targeted coaching on change closure SOP and description format standards immediately."},{badge:"2",urgent:true,title:"Networks-Operations Change SOP Review",body:"12 NM cases across the Networks team demand a structured SOP review. Focus on Closure code standards and Task Completion process with assignment group discipline."},{badge:"3",urgent:false,title:"Thota Santosh Kumar — 1:1 Coaching",body:"6 NM cases make this the most non-compliant IMS Change engineer. Cover Task Completion, Closure code, and RFC window adherence in dedicated coaching sessions."},{badge:"4",urgent:false,title:"Cloud Best Practice Knowledge Transfer",body:"Cloud-Windows at 96.43% is the IMS benchmark. Document and share Cloud team change closure practices with Networks and Security teams."},{badge:"5",urgent:false,title:"RFC Template Adherence — Cross IMS",body:"6 RFC template failures indicate window compliance issues. Introduce automated reminders 24 hours before scheduled change windows for all IMS change owners."},{badge:"6",urgent:false,title:"Recognise IMS Cloud Team",body:"Cloud-Linux (94.31%) and Cloud-Windows (96.43%) consistently lead. Formal team recognition reinforces the high-performance culture across IMS Cloud."}],trend:[{w:"Week 1",s:"92.05%",dir:"flat"},{w:"Week 2",s:"93.16%",dir:"up"},{w:"Week 3",s:"93.17%",dir:"flat"},{w:"Week 4",s:"93.96%",dir:"up"}]},
+  CHG_AMS:{title:"AMS — Change Audit Executive Summary",sub:"AMS Application Managed Service · Change Audit · AO Tower · April 2026",strengths:[{icon:"✓",head:"86.17% AMS Change Score",body:"AMS-only Change Audit achieved 86.17% across 311 parameters and 38 tickets across the AO tower. This represents a clear area for improvement compared to IMS Change performance."},{icon:"📈",head:"Week 4 Recovery to 88%",body:"Week 4 recovered to 88.00% after Week 3's dip to 81.25%, indicating corrective actions taken during the month had a positive impact on AMS change quality."},{icon:"🏆",head:"AO-ERP-RTR Leading at 89.02%",body:"AO-ERP-RTR is the top-performing AMS Change team with 89.02% across 82 parameters. Gnanadeep Katakam and Ashritha Vemula contributed strong individual performance."},{icon:"👥",head:"Several Engineers at 100%",body:"Gnanadeep Katakam and Prasad Dhanawade achieved 100% within the AMS Change scope. Multiple engineers show the capability to meet the standard consistently."}],areas:[{icon:"⚠",head:"Task Completion — 24 of 31 Total NM Cases",body:"24 of 31 total Task Completion failures are from AMS (AO) teams. Changes are being closed with incomplete tasks or missing assignment group updates across multiple AO teams."},{icon:"📋",head:"Week 2 Worst at 84.38%",body:"Week 2 recorded only 84.38% — the lowest AMS Change weekly performance. 15 NM cases in a single week suggest a cluster of compliance failures requiring root cause analysis."},{icon:"🔁",head:"AO-ERP-BASIS — 83.33% Score",body:"AO-ERP-BASIS is the weakest AMS Change team with 11 NM cases. Uma Lakshmi Sai Gude (83.33%) and Nilanjan Nath (62.5%) are the primary contributors."},{icon:"🔴",head:"Nilanjan Nath (62.5%) — Critical",body:"Nilanjan Nath has 3 NM cases in Task Completion, RFC Template, and Closure code — a 62.5% score that is critically below the acceptable quality threshold."}],recos:[{badge:"1",urgent:true,title:"Nilanjan Nath — Urgent Coaching",body:"62.5% is critically below threshold. Immediate coaching covering RFC Template adherence, Closure code documentation, and Task Completion process is mandatory."},{badge:"2",urgent:true,title:"Uma Lakshmi Sai Gude — Coaching Plan",body:"7 NM cases across Closure code, Pre/Post Test, and RFC Template. Create a 2-week structured coaching and monitoring plan with weekly check-ins on change quality."},{badge:"3",urgent:true,title:"AO Task Completion SOP Enforcement",body:"24 Task Completion failures from AMS teams alone. Mandate that all AO change tasks have assignment group and assignee fields populated before change closure is permitted."},{badge:"4",urgent:false,title:"AMS RFC Template Training",body:"10 RFC Template failures indicate AMS teams are not closing changes within scheduled windows. Deliver targeted RFC compliance training with scheduling discipline focus."},{badge:"5",urgent:false,title:"Root Cause Analysis — Week 2 Spike",body:"15 NM cases in Week 2 alone requires root cause investigation. Identify if a specific change window or team event caused the cluster and implement preventive measures."},{badge:"6",urgent:false,title:"Cross-Tower Change Quality Benchmarking",body:"Use IMS Cloud-Windows (96.43%) as the benchmark. Share their change closure workflow with AO teams to drive AMS Change scores above 90%."}],trend:[{w:"Week 1",s:"90.79%",dir:"flat"},{w:"Week 2",s:"84.38%",dir:"down"},{w:"Week 3",s:"81.25%",dir:"down"},{w:"Week 4",s:"88.00%",dir:"up"}]},
+  AMS_INC:{title:"AMS — Incident Audit (INC) Executive Summary",sub:"AMS Application Managed Service · INC Audit · April 2026",strengths:[{icon:"✓",head:"91.30% Quality Score",body:"AMS INC achieved 91.30% compliance across 391 parameters and 61 tickets. 5 out of 11 teams achieved above 90%, with AO-ERP-MTO and AO-ERP-SECURITY hitting 100%."},{icon:"📈",head:"Week 4 Best Performance (95.35%)",body:"Week 4 achieved the highest AMS INC score of 95.35% with only 2 non-Met instances. The improving trend reflects positive corrective action across AMS teams."},{icon:"🏆",head:"5 Teams at 90%+ Compliance",body:"AO-ERP-PIPO (95.24%), AO-ERP-BASIS (94.44%), AO-NON ERP-SHAREPOINT-ONLINE (94.74%), AO-ERP-O2C (91.67%), and AO-ERP-PTM (92.86%) all achieved strong scores."},{icon:"👥",head:"38% Perfect Score Engineers",body:"10 out of 26 engineers achieved 100% compliance. Dedeepya Chandrapatla, Lavanya Dechiraju, Nilanjan Nath, Varshini Kandula, and Papolu Harshitha led the pack."}],areas:[{icon:"⚠",head:"Status — 16 NM Cases (47% of failures)",body:"Status field non-compliance is the dominant failure with 16 instances. Agents are moving tickets to Awaiting Change without proper change number documentation."},{icon:"📋",head:"Short Description Quality (8 NM)",body:"8 NM cases relate to unclear or incorrectly formatted short descriptions. This impacts ticket searchability and downstream incident analysis quality."},{icon:"🔁",head:"AO-ERP-PTM-EHS at 87.18%",body:"AO-ERP-PTM-EHS is the lowest scoring team with 5 NM cases across 39 parameters. Mohd Shahid Sheikh contributes 5 non-compliances from this team alone."},{icon:"🔴",head:"Prathima Janagam (86.84%) — Recurrent",body:"Prathima Janagam has 5 Not-Met instances including Status, Work Notes, and Instructions not followed. As the highest volume RTR agent, targeted coaching is critical."}],recos:[{badge:"1",urgent:true,title:"Status Field SOP — Change Numbering",body:"All 16 Status failures stem from missing change numbers in Awaiting Change state. Mandate change number entry as a pre-condition for any state change in the ITSM tool."},{badge:"2",urgent:true,title:"Coaching — Mohd Shahid Sheikh",body:"5 NM instances across multiple parameters demand immediate 1:1 coaching. Focus on status flow, closure information, and instructions adherence."},{badge:"3",urgent:false,title:"Short Description Standards",body:"Publish a refreshed short description format guideline for AMS INC tickets. Include examples of compliant and non-compliant descriptions for reference."},{badge:"4",urgent:false,title:"AO-ERP-PTM-EHS Process Audit",body:"As the lowest scoring AMS INC team, schedule a dedicated process review for AO-ERP-PTM-EHS focusing on state flow and closure information."},{badge:"5",urgent:false,title:"Coaching — Prathima Janagam",body:"With 5 NM instances and the highest ticket volume in RTR, Prathima Janagam needs focused coaching on status management and work note quality."},{badge:"6",urgent:false,title:"Recognise Week 4 Improvement",body:"Week 4's jump to 95.35% with only 2 NM cases demonstrates excellent progress. Recognise this improvement formally to reinforce the team's corrective actions."}],trend:[{w:"Week 1",s:"91.93%",dir:"flat"},{w:"Week 2",s:"90.00%",dir:"down"},{w:"Week 3",s:"89.72%",dir:"flat"},{w:"Week 4",s:"95.35%",dir:"up"}]},
+  AMS_SR:{title:"AMS — Service Request Audit (SR) Executive Summary",sub:"AMS Application Managed Service · SR Audit · April 2026",strengths:[{icon:"✓",head:"Week 4 Recovery to 91.20%",body:"Week 4 achieved 91.20% — the best performance of the period — with only 11 NM instances. The month ended on an upward trajectory indicating corrective actions working."},{icon:"📈",head:"AO-NON ERP-SHAREPOINT-ONLINE at 97.22%",body:"Meharunnisa Mohammed drove AO-NON ERP-SHAREPOINT-ONLINE to 97.22% compliance — the top AMS SR team with the highest Met count relative to size."},{icon:"🏆",head:"5 Engineers at 100% Score",body:"C Pradeepkumar, Prathima Janagam, Sai Preethi Maruthi, Varshini Kandula (21 params), and Dedeepya Chandrapatla all achieved perfect compliance in SR audit."},{icon:"👥",head:"AO-ERP-O2C at 96.08%",body:"AO-ERP-O2C team scored 96.08% across 51 parameters — second highest team. Varshini Kandula and Ankolla Rahul drove strong team performance."}],areas:[{icon:"⚠",head:"RITM Worknotes — 44 NM (38.6% of failures)",body:"RITM Worknotes (additional comments) is the most critical failure with 44 instances. Agents are consistently not updating additional comments before closing RITMs."},{icon:"📋",head:"State - Task — 37 NM Cases",body:"37 state flow violations show agents are closing tasks directly from ARI or Open without moving to WIP. This represents a fundamental process compliance issue."},{icon:"🔁",head:"AO-ERP-SECURITY at 81.27%",body:"AO-ERP-SECURITY is the largest AMS SR team (315 parameters) but recorded only 81.27% compliance with 59 NM instances — three engineers account for majority of failures."},{icon:"🔴",head:"Karuna Jha (52.94%) — Critical Concern",body:"Karuna Jha has 8 Not-Met instances across 17 parameters — a 52.94% compliance score. State changes without WIP movement is a recurring pattern needing immediate intervention."}],recos:[{badge:"1",urgent:true,title:"AO-ERP-SECURITY Emergency Review",body:"59 NM instances in one team demands an emergency quality review. Focus on Ankit Majumder, Karuna Jha, and Penumatsa Hemanu Varsha — they account for over 70% of team failures."},{badge:"2",urgent:true,title:"Karuna Jha Urgent Coaching",body:"52.94% compliance is below acceptable threshold. Immediate coaching on state management — specifically WIP requirement before ARI or closure — is non-negotiable."},{badge:"3",urgent:true,title:"State Flow Training — All AMS SR",body:"37 State-Task violations show systemic state flow non-compliance. Deliver team-wide state flow training using visual diagrams. Include in onboarding for new joiners."},{badge:"4",urgent:false,title:"RITM Worknotes Enforcement",body:"44 RITM worknotes failures require tooling or checklist intervention. Consider adding a worknotes completeness check before RITM state changes are permitted."},{badge:"5",urgent:false,title:"Recognise Meharunnisa Mohammed",body:"97.22% across 36 SR parameters is exceptional. Formal recognition and documentation of her workflow practices as a team model will benefit AMS SR quality."},{badge:"6",urgent:false,title:"AO-ERP-PIPO Process Review",body:"77.14% compliance with 8 NM cases — primarily state flow issues. Sai Koushik Baswapuram (75.76%) needs focused coaching on PIPO SR-specific state flow requirements."}],trend:[{w:"Week 1",s:"81.12%",dir:"flat"},{w:"Week 2",s:"85.77%",dir:"up"},{w:"Week 3",s:"82.54%",dir:"down"},{w:"Week 4",s:"91.20%",dir:"up"}]},
+};
+
+// ═══════════════════════ STATE ════════════════════════════════════════
+let curView = 'CHG_ALL';
+let engSort = { col:'score', dir:-1 };
+const charts = {};
+
+const VIEW_LABELS = {
+  IMS_INC:'IMS · INC Audit', IMS_SR:'IMS · SR Audit',
+  CHG_ALL:'IMS & AMS · Change Combined', CHG_IMS:'IMS · Change Only', CHG_AMS:'AMS · Change Only',
+  AMS_INC:'AMS · INC Audit', AMS_SR:'AMS · SR Audit'
+};
+const VIEW_SECTION = {
+  IMS_INC:'IMS', IMS_SR:'IMS', CHG_ALL:'IMS & AMS', CHG_IMS:'IMS', CHG_AMS:'AMS', AMS_INC:'AMS', AMS_SR:'AMS'
+};
+
+// ═══════════════════════ HELPERS ══════════════════════════════════════
+const sColor = p => p>=100?'#28e088':p>=95?'#4a96ff':p>=90?'#ff8c42':'#f04060';
+const sPill  = p => p>=100?'p100':p>=95?'phigh':p>=90?'pmid':'plow';
+const fmt = n => Number(n).toLocaleString();
+const pct = (m,t) => t ? +(m/t*100).toFixed(2) : 0;
+const trunc = (s,n) => s&&s.length>n ? s.slice(0,n)+'…' : (s||'');
+const hl = (t,q) => q ? String(t).replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi'),'<span class="hl">$1</span>') : t;
+const initials = n => { const p=n.trim().split(' '); return p.length>=2?p[0][0]+p[p.length-1][0]:n.slice(0,2).toUpperCase(); };
+const getF = () => ({
+  week: document.getElementById('f-week').value,
+  team: document.getElementById('f-team').value,
+  eval: document.getElementById('f-eval').value,
+  agent:document.getElementById('f-agent').value.trim().toLowerCase()
+});
+
+// ═══════════════════════ DATA GETTERS ═════════════════════════════════
+function curData(){ return DATA[curView]||{}; }
+function filtAgents(f){
+  const d=curData();
+  return Object.entries(d.agents||{})
+    .filter(([n,a])=>n&&(!f.team||a.team===f.team)&&(!f.agent||n.toLowerCase().includes(f.agent)))
+    .map(([n,a])=>({name:n,...a}));
+}
+function filtNM(f){
+  const d=curData();
+  return (d.nm||[]).filter(r=>(!f.week||r.Week===f.week)&&(!f.team||r.Team===f.team)&&(!f.agent||r.Agent.toLowerCase().includes(f.agent)));
+}
+function filtWeekly(f){
+  const d=curData(); const wk=d.weekly||{};
+  if(f.week) return {[f.week]:wk[f.week]||{met:0,notMet:0,total:0,tickets:0}};
+  return wk;
+}
+function getTotals(f){
+  const wk=filtWeekly(f); let met=0,nm=0,tickets=0;
+  Object.values(wk).forEach(w=>{met+=w.met;nm+=w.notMet;tickets+=w.tickets;});
+  return {met,nm,total:met+nm,tickets};
+}
+
+// ═══════════════════════ VIEW SWITCH ══════════════════════════════════
+function switchView(v){
+  curView = v;
+  // Update tab styles
+  const allIds = ['IMS_INC','IMS_SR','CHG_ALL','CHG_IMS','CHG_AMS','AMS_INC','AMS_SR'];
+  allIds.forEach(id => {
+    const el = document.getElementById('tab-'+id);
+    if(!el) return;
+    el.className = 'ntab';
+    if(id===v){
+      if(id.startsWith('CHG')) el.className='ntab act-chg';
+      else if(id.startsWith('IMS')) el.className='ntab act-ims';
+      else el.className='ntab act-ams';
+    }
+  });
+  populateTeamFilter();
+  resetFilters();
+}
+
+// ═══════════════════════ POPULATE TEAM FILTER ═════════════════════════
+function populateTeamFilter(){
+  const sel=document.getElementById('f-team');
+  const teams=Object.keys(curData().teams||{}).sort();
+  const prev=sel.value;
+  sel.innerHTML='<option value="">All Teams</option>'+teams.map(t=>`<option${t===prev?' selected':''}>${t}</option>`).join('');
+}
+
+// ═══════════════════════ SCORE PANEL ══════════════════════════════════
+function renderScorePanel(f){
+  const t=getTotals(f); const sc=pct(t.met,t.total);
+  const col=sColor(sc); const r=32, c=2*Math.PI*r, dash=c*sc/100, gap=c-dash;
+  const ag=filtAgents(f);
+  const isChg=curView.startsWith('CHG');
+  const titleCol = curView.startsWith('IMS')||curView==='CHG_IMS'?'#8cc4ff':curView.startsWith('AMS')||curView==='CHG_AMS'?'#caaeff':'#5aecd8';
+  const sectionName = VIEW_SECTION[curView];
+  const lbl = VIEW_LABELS[curView];
+  document.getElementById('score-panel').innerHTML = `
+    <div class="score-ring">
+      <svg viewBox="0 0 74 74" width="80" height="80">
+        <circle cx="37" cy="37" r="${r}" fill="none" stroke="rgba(80,110,180,0.14)" stroke-width="8"/>
+        <circle cx="37" cy="37" r="${r}" fill="none" stroke="${col}" stroke-width="8"
+          stroke-dasharray="${dash.toFixed(1)} ${gap.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 37 37)"/>
+      </svg>
+      <div class="srval" style="color:${col}">${sc.toFixed(1)}%</div>
+    </div>
+    <div class="score-info">
+      <h3 style="color:${titleCol}">${lbl}</h3>
+      <p>April 2026 &nbsp;·&nbsp; ${isChg?'Change Audit — IMS Audit Sheet':(curView.includes('INC')?'Incident Audit':'Service Request Audit')}</p>
+      <div class="score-meta">
+        <span class="smeta" style="color:#28e088">✓ ${fmt(t.met)} Met</span>
+        <span class="smeta" style="color:#f04060">✗ ${fmt(t.nm)} Not Met</span>
+        <span class="smeta" style="color:var(--text2)">${ag.length} Engineers</span>
+        <span class="smeta" style="color:var(--text2)">${fmt(t.tickets)} Tickets</span>
+        <span class="smeta" style="color:var(--text2)">${fmt(t.total)} Parameters</span>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════ KPI ROW ══════════════════════════════════════
+function renderKPIs(f){
+  const t=getTotals(f); const sc=pct(t.met,t.total); const ag=filtAgents(f);
+  const items=[
+    {l:'Audited Tickets',v:fmt(t.tickets),c:'k-b',sub:'unique tickets evaluated'},
+    {l:'Total Parameters',v:fmt(t.total),c:'k-t',sub:'audit checks performed'},
+    {l:'Quality Score',v:sc.toFixed(2)+'%',c:'k-a',sub:'overall compliance rate',bar:sc,bc:sColor(sc)},
+    {l:'Met Count',v:fmt(t.met),c:'k-g',sub:'compliant parameters'},
+    {l:'Not Met Count',v:fmt(t.nm),c:'k-r',sub:'non-compliant',bar:t.total?t.nm/t.total*100:0,bc:'#f04060'},
+    {l:'Engineers',v:fmt(ag.length),c:'k-p',sub:'unique agents audited'},
+  ];
+  document.getElementById('kpi-row').innerHTML=items.map(i=>`
+    <div class="kpi ${i.c}">
+      <div class="kpi-lbl">${i.l}</div>
+      <div class="kpi-val">${i.v}</div>
+      ${i.bar!==undefined?`<div class="kpi-bar"><div class="kpi-bar-fill" style="width:${Math.min(i.bar,100).toFixed(1)}%;background:${i.bc}"></div></div>`:''}
+      <div class="kpi-sub">${i.sub}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════ WEEK STRIP ═══════════════════════════════════
+function renderWeekStrip(f){
+  const d=curData(); const weeks=['Week 1','Week 2','Week 3','Week 4'];
+  document.getElementById('wk-strip').innerHTML=weeks.map(w=>{
+    if(f.week&&w!==f.week) return `<div class="wk-card" style="opacity:.3"><div class="wk-lbl">${w.replace('Week','W')}</div><div class="wk-score" style="color:var(--muted2)">—</div></div>`;
+    const wd=(d.weekly||{})[w];
+    if(!wd) return `<div class="wk-card"><div class="wk-lbl">${w.replace('Week','W')}</div><div class="wk-score" style="color:var(--muted2)">N/A</div></div>`;
+    const s=pct(wd.met,wd.total);
+    return `<div class="wk-card"><div class="wk-lbl">${w.replace('Week','W')}</div><div class="wk-score" style="color:${sColor(s)}">${s.toFixed(1)}%</div><div class="wk-detail">✓${fmt(wd.met)} ✗${wd.notMet} · ${wd.tickets}t</div></div>`;
+  }).join('');
+  document.getElementById('chart-line-title').textContent=`Weekly Quality Score — ${VIEW_LABELS[curView]}`;
+}
+
+// ═══════════════════════ TABLES ═══════════════════════════════════════
+function renderTeamTable(f){
+  const d=curData();
+  document.getElementById('team-tbody').innerHTML=Object.entries(d.teams||{}).sort((a,b)=>b[1].score-a[1].score).map(([t,v])=>`
+    <tr><td style="font-size:13px">${t}</td><td class="td-mono">${fmt(v.tickets)}</td>
+    <td class="td-mono">${fmt(v.met)}/${fmt(v.total)}</td>
+    <td><span class="pill ${sPill(v.score)}">${v.score.toFixed(1)}%</span></td></tr>`).join('');
+}
+function renderNMTable(f){
+  const nm=filtNM(f); const q=f.agent;
+  document.getElementById('nm-count-badge').textContent=nm.length+' records';
+  document.getElementById('nm-tbody').innerHTML=nm.map((r,i)=>`
+    <tr class="nm-row" onclick="toggleNM(${i})">
+      <td class="td-mono" style="font-size:11px">${r.TicketNum}</td>
+      <td><span style="font-size:11px;background:rgba(74,150,255,0.12);color:var(--text2);padding:2px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-weight:600">${r.Week}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${r.Tower||trunc(r.Team,18)}</td>
+      <td style="font-size:13px">${r.Parameter}</td>
+      <td style="font-size:13px">${hl(r.Agent,q)}</td>
+    </tr>
+    <tr class="cmt-row" id="cmt-${i}"><td colspan="5">💬 ${r.Remarks||'No remark recorded'}</td></tr>`).join('');
+}
+function toggleNM(i){ const el=document.getElementById('cmt-'+i); if(el) el.classList.toggle('open'); }
+
+function renderEngTables(f){
+  let ag=filtAgents(f);
+  ag.sort((a,b)=>{
+    const col=engSort.col, d=engSort.dir;
+    if(col==='name') return d*a.name.localeCompare(b.name);
+    if(col==='team') return d*a.team.localeCompare(b.team);
+    return d*((a[col]||0)-(b[col]||0));
+  });
+  const q=f.agent;
+  ['name','team','met','notMet','total','tickets','score'].forEach(c=>{
+    const el=document.getElementById('sh-'+c); if(!el) return;
+    el.textContent=c===engSort.col?(engSort.dir===1?'↑':'↓'):'';
+    el.parentElement?.classList.toggle('sort-on',c===engSort.col);
+  });
+  document.getElementById('eng-tbody').innerHTML=ag.map((a,i)=>`
+    <tr><td class="td-mono" style="color:var(--muted2)">${i+1}</td>
+    <td style="font-size:14px">${hl(a.name,q)}</td>
+    <td style="font-size:12px;color:var(--text2)">${trunc(a.team,22)}</td>
+    <td class="td-mono" style="color:#28e088">${a.met}</td>
+    <td class="td-mono" style="color:${a.notMet>0?'#f04060':'var(--muted2)'}">${a.notMet}</td>
+    <td class="td-mono">${a.total}</td><td class="td-mono">${a.tickets}</td>
+    <td><span class="pill ${sPill(a.score)}">${a.score.toFixed(1)}%</span></td></tr>`).join('');
+  document.getElementById('perfect-wrap').innerHTML=ag.filter(a=>a.score===100).map(a=>`
+    <div class="pfc"><div class="pfc-name">${hl(a.name,q)}</div>
+    <div class="pfc-team">${trunc(a.team,24)}</div>
+    <div class="pfc-score">100% · ${a.tickets}t · ${a.total}p</div></div>`).join('');
+  const attn=ag.filter(a=>a.score<100).sort((a,b)=>a.score-b.score);
+  document.getElementById('attn-tbody').innerHTML=attn.map(a=>{
+    let action,ac;
+    if(a.score<75){action='Urgent coaching required';ac='#f04060';}
+    else if(a.notMet>=3){action='Review closure SOP';ac='#ff8c42';}
+    else{action='Monitor and follow up';ac='#f0c040';}
+    return `<tr><td style="font-size:14px">${hl(a.name,q)}</td>
+    <td style="font-size:12px;color:var(--text2)">${trunc(a.team,22)}</td>
+    <td class="td-mono" style="color:#28e088">${a.met}</td>
+    <td class="td-mono" style="color:#f04060">${a.notMet}</td>
+    <td><span class="pill ${sPill(a.score)}">${a.score.toFixed(1)}%</span></td>
+    <td style="font-size:13px;color:${ac};font-weight:600">${action}</td></tr>`;
+  }).join('');
+}
+function renderTop5(f){
+  const ag=filtAgents(f).filter(a=>a.total>=3).sort((a,b)=>b.score-a.score||b.total-a.total).slice(0,5);
+  const medals=['🥇','🥈','🥉','④','⑤'],cls=['pg1','pg2','pg3','',''],rCls=['r1','r2','r3','',''];
+  const avBgs=['linear-gradient(135deg,#e8c830,#f5a623)','linear-gradient(135deg,#b0bec5,#78909c)','linear-gradient(135deg,#cd7f32,#a0522d)','linear-gradient(135deg,#4a96ff,#2456c8)','linear-gradient(135deg,#a678ff,#7c4dff)'];
+  document.getElementById('top5-title').textContent=`🏆 Top 5 Performers — ${VIEW_LABELS[curView]}`;
+  document.getElementById('top5-grid').innerHTML=ag.map((a,i)=>`
+    <div class="perf-card ${cls[i]||''}">
+      <div class="perf-rank ${rCls[i]}">${medals[i]} #${i+1}</div>
+      <div class="perf-av" style="background:${avBgs[i]}">${initials(a.name)}</div>
+      <div class="perf-name">${trunc(a.name,18)}</div>
+      <div class="perf-team">${trunc(a.team,22)}</div>
+      <div class="perf-score" style="color:${sColor(a.score)}">${a.score.toFixed(1)}%</div>
+      <div class="perf-meta">${a.tickets} tickets · ${a.total} params</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════ CHARTS ═══════════════════════════════════════
+function mkChart(id,cfg){ const ctx=document.getElementById(id); if(!ctx) return; if(charts[id]) charts[id].destroy(); charts[id]=new Chart(ctx,cfg); }
+const grid={color:'rgba(80,110,180,0.08)',drawBorder:false};
+
+function updateCharts(f){
+  const d=curData(); const wks=['Week 1','Week 2','Week 3','Week 4']; const wl=['W1','W2','W3','W4'];
+  const wScores=wks.map(w=>{const wd=(d.weekly||{})[w]; return wd?pct(wd.met,wd.total):null;});
+  const lCol=curView.startsWith('IMS')||curView==='CHG_IMS'?'#4a96ff':curView.startsWith('AMS')||curView==='CHG_AMS'?'#a678ff':'#00d4a8';
+  const lBg=curView.startsWith('IMS')||curView==='CHG_IMS'?'rgba(74,150,255,0.09)':curView.startsWith('AMS')||curView==='CHG_AMS'?'rgba(166,120,255,0.09)':'rgba(0,212,168,0.09)';
+  mkChart('chart-line',{type:'line',data:{labels:wl,datasets:[{label:'Score',data:wScores,borderColor:lCol,backgroundColor:lBg,fill:true,tension:.4,borderWidth:2.5,pointBackgroundColor:wScores.map(s=>s?sColor(s):lCol),pointRadius:5,pointHoverRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:50,grid,ticks:{callback:v=>v+'%',color:'#8aa0c8',font:{size:11}}},x:{grid,ticks:{color:'#8aa0c8',font:{size:11}}}}}});
+  const t=getTotals(f);
+  mkChart('chart-donut',{type:'doughnut',data:{labels:['Met','Not Met'],datasets:[{data:[t.met,t.nm],backgroundColor:['#28e088','#f04060'],borderWidth:0,hoverOffset:9}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false}}}});
+  const dtot=t.met+t.nm||1;
+  document.getElementById('donut-legend').innerHTML=`<span style="color:#28e088">● Met: ${fmt(t.met)} (${(t.met/dtot*100).toFixed(1)}%)</span><span style="color:#f04060">● Not Met: ${fmt(t.nm)} (${(t.nm/dtot*100).toFixed(1)}%)</span>`;
+  const teams=Object.entries(d.teams||{}).sort((a,b)=>b[1].score-a[1].score).slice(0,12);
+  mkChart('chart-team',{type:'bar',data:{labels:teams.map(([t])=>trunc(t,22)),datasets:[{data:teams.map(([,v])=>v.score),backgroundColor:teams.map(([,v])=>sColor(v.score)),borderRadius:4,barThickness:16}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:60,max:101,grid,ticks:{callback:v=>v+'%',color:'#8aa0c8',font:{size:11}}},y:{grid:{display:false},ticks:{color:'#b0c8f0',font:{size:11}}}}}});
+  const params=Object.entries(d.params||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const pCol=curView.startsWith('IMS')||curView==='CHG_IMS'?'rgba(240,64,96,0.74)':curView.startsWith('AMS')||curView==='CHG_AMS'?'rgba(166,120,255,0.74)':'rgba(0,212,168,0.74)';
+  mkChart('chart-param',{type:'bar',data:{labels:params.map(([p])=>trunc(p,28)),datasets:[{data:params.map(([,c])=>c),backgroundColor:pCol,borderRadius:4,barThickness:16}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid,ticks:{precision:0,color:'#8aa0c8',font:{size:11}}},y:{grid:{display:false},ticks:{color:'#b0c8f0',font:{size:11}}}}}});
+  const subEng=filtAgents(f).filter(a=>a.score<100).sort((a,b)=>a.score-b.score);
+  const engLabels=subEng.map(a=>{const p=a.name.split(' ');return p.length>=2?p[0]+' '+p[1][0]+'.':p[0];});
+  mkChart('chart-eng',{type:'bar',data:{labels:engLabels,datasets:[{data:subEng.map(a=>a.score),backgroundColor:subEng.map(a=>sColor(a.score)),borderRadius:4,barThickness:14}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:101,grid,ticks:{callback:v=>v+'%',color:'#8aa0c8',font:{size:11}}},x:{grid:{display:false},ticks:{maxRotation:45,color:'#8aa0c8',font:{size:10}}}}}});
+}
+
+// ═══════════════════════ EXEC SUMMARY ═════════════════════════════════
+function renderExecKPIs(f){
+  const t=getTotals(f); const sc=pct(t.met,t.total); const ag=filtAgents(f);
+  document.getElementById('e-score').textContent=sc.toFixed(2)+'%';
+  document.getElementById('e-tickets').textContent=fmt(t.tickets);
+  document.getElementById('e-engineers').textContent=ag.length;
+  document.getElementById('e-nm').textContent=fmt(t.nm);
+}
+function renderExecContent(){
+  const ec=EXEC_CONTENT[curView]; if(!ec) return;
+  document.getElementById('exec-h2').textContent=ec.title;
+  document.getElementById('exec-sub').textContent=ec.sub;
+  document.getElementById('exec-strengths').innerHTML=`
+    <div class="exec-section-head"><span class="edot" style="background:var(--teal)"></span><span style="color:var(--teal)">Strengths</span></div>
+    ${ec.strengths.map(s=>`<div class="exec-item"><div class="eicon" style="background:rgba(0,212,168,0.12);color:var(--teal)">${s.icon}</div>
+    <div class="etext"><strong>${s.head}</strong><span>${s.body}</span></div></div>`).join('')}`;
+  document.getElementById('exec-areas').innerHTML=`
+    <div class="exec-section-head"><span class="edot" style="background:var(--red)"></span><span style="color:var(--red)">Areas Requiring Improvement</span></div>
+    ${ec.areas.map(a=>`<div class="exec-item"><div class="eicon" style="background:rgba(240,64,96,0.12);color:var(--red)">${a.icon}</div>
+    <div class="etext"><strong>${a.head}</strong><span>${a.body}</span></div></div>`).join('')}`;
+  document.getElementById('exec-recos').innerHTML=ec.recos.map(r=>`
+    <div class="reco-card">
+      <div class="reco-num" style="background:${r.urgent?'rgba(240,64,96,0.16)':'rgba(240,192,64,0.14)'};color:${r.urgent?'#f04060':'#f0c040'}">${r.badge}</div>
+      <div class="reco-title">${r.title}</div><div class="reco-body">${r.body}</div>
+    </div>`).join('');
+  document.getElementById('exec-trend').innerHTML=ec.trend.map(t=>`<span class="tc ${t.dir}">${t.w} → ${t.s} ${t.dir==='up'?'↑':t.dir==='down'?'↓':'→'}</span>`).join('');
+}
+
+// ═══════════════════════ TABS / SORT ══════════════════════════════════
+function switchTab(i){ document.querySelectorAll('.tab-btn').forEach((b,j)=>b.classList.toggle('active',i===j)); document.querySelectorAll('.tab-panel').forEach((p,j)=>p.classList.toggle('active',i===j)); }
+function sortEng(col){ if(engSort.col===col) engSort.dir*=-1; else{engSort.col=col;engSort.dir=col==='score'?-1:1;} renderAll(getF()); }
+function resetFilters(){ ['f-week','f-team','f-eval'].forEach(id=>document.getElementById(id).value=''); document.getElementById('f-agent').value=''; renderAll(getF()); }
+
+// ═══════════════════════ RENDER COUNTER ═══════════════════════════════
+function renderCounter(f){
+  const t=getTotals(f); const ag=filtAgents(f);
+  document.getElementById('fcount').innerHTML=`<span>${fmt(t.total)}</span> params · <span>${fmt(t.nm)}</span> NM · <span>${ag.length}</span> engineers`;
+  const parts=[]; if(f.week) parts.push(f.week); if(f.team) parts.push(f.team); if(f.eval) parts.push(f.eval); if(f.agent) parts.push(`"${f.agent}"`);
+  document.getElementById('active-chip').textContent=parts.length?parts.join(' · '):VIEW_LABELS[curView];
+}
+
+// ═══════════════════════ RENDER ALL ═══════════════════════════════════
+function renderAll(f){
+  renderScorePanel(f); renderKPIs(f); renderWeekStrip(f);
+  renderTeamTable(f); renderNMTable(f); renderEngTables(f);
+  renderTop5(f); renderCounter(f); renderExecKPIs(f); renderExecContent();
+  updateCharts(f);
+}
+
+// ═══════════════════════ EVENTS & INIT ════════════════════════════════
+['f-week','f-team','f-eval'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>renderAll(getF())));
+document.getElementById('f-agent')?.addEventListener('input',()=>renderAll(getF()));
+
+Chart.defaults.color='#8aa0c8';
+Chart.defaults.font.family="'Inter', sans-serif";
+Chart.defaults.font.size=12;
+
+document.getElementById('exec-ts').textContent='Generated: '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
+
+const allParams=Object.values(DATA).reduce((s,d)=>s+(d.totals?.total||0),0);
+const allTickets=Object.values(DATA).reduce((s,d)=>s+(d.totals?.tickets||0),0);
+document.getElementById('dash-footer').textContent=`MBS Quality Audit Dashboard · April 2026 · IMS: INC(${DATA.IMS_INC.totals.agents}eng) + SR(${DATA.IMS_SR.totals.agents}eng) · AMS: INC(${DATA.AMS_INC.totals.agents}eng) + SR(${DATA.AMS_SR.totals.agents}eng) · Change(IMS:${DATA.CHG_IMS.totals.agents} + AMS:${DATA.CHG_AMS.totals.agents}eng) · ${fmt(allParams)} params · Generated: ${new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}`;
+
+// Default: Change Combined
+populateTeamFilter();
+renderAll(getF());
+</script>
+</body>
+</html>
